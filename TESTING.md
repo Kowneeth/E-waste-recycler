@@ -32,6 +32,39 @@ The container health verification used a disposable MySQL 8.4 container and
 the Phase 1 application image. The disposable containers and network were
 removed after verification.
 
+### Phase 2 verification
+
+Executed on 2026-12-24:
+
+```powershell
+Set-Location ".\E-Waste Recyeler\demo"
+.\mvnw.cmd test
+.\mvnw.cmd package -DskipTests
+docker build --file Dockerfile.vercel --tag ewaste-phase2:audit .
+```
+
+Actual results:
+
+- `mvnw.cmd test`: passed.
+- Tests run: 12.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- `mvnw.cmd package -DskipTests`: passed.
+- Docker build: passed.
+- Container `/actuator/health`: returned HTTP 200 and `{"status":"UP"}`.
+- Docker container health status: `healthy`.
+- Disposable MySQL 8.4 container:
+  - Flyway created `flyway_schema_history`, `users`, and `scans`.
+  - Registration returned a JWT.
+  - Login returned a JWT.
+  - Protected history endpoint returned `200`.
+  - Compatible `/api/waste` saved a `Mobile Phone` scan.
+  - Paginated history returned `totalElements=1`.
+  - Requested page size `1000` was capped to `100`.
+
+The disposable containers and network were removed after verification.
+
 ## Test coverage
 
 Current tests cover:
@@ -39,12 +72,17 @@ Current tests cover:
 - Spring application context startup with an isolated H2 database.
 - `/actuator/health` availability.
 - Structured 400 response for a missing request parameter.
+- Registration, login, duplicate email, invalid credentials, invalid tokens,
+  protected route denial, logout denial, and request validation.
+- JWT-protected compatible and versioned endpoints.
+- Compatible `/api/waste` and `/api/history` behavior.
+- Supported waste classifications and unknown-item behavior.
+- OpenAPI availability.
 
 Not yet covered:
 
-- Authentication and authorization.
-- API validation and pagination.
-- Database migration and rollback.
+- Refresh-token revocation.
+- Automated database rollback.
 - Frontend behavior.
 - AI evaluation and unknown-object rejection.
 - Security scanning and load testing.

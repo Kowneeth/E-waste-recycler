@@ -38,4 +38,12 @@ class DemoApplicationTests {
 				.andExpect(jsonPath("$.status").value("UP"));
 	}
 
+	@Test
+	void apiDocumentationIsAvailable() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.info.title")
+						.value("Smart E-Waste Recycler API"));
+	}
+
 }

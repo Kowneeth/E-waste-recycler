@@ -43,6 +43,7 @@
         .form-label { font-weight: 600; font-size: 14px; color: #333; margin-bottom: 5px;}
         .form-control { background-color: #f8f9fa; margin-bottom: 15px; padding: 12px;}
         .toggle-link { color: #198754; text-decoration: underline; cursor: pointer; font-size: 13px; text-align: center; display: block; margin-top: 20px; }
+        .auth-status { color: #dc3545; min-height: 20px; margin-top: 15px; font-size: 14px; }
         
         /* --- MAIN APP STYLES --- */
         .main-container { max-width: 900px; margin: auto; padding: 20px; }
@@ -84,10 +85,10 @@
             <p class="auth-subtitle">Sign in to access your Eco-Impact Dashboard</p>
             <form id="loginForm" onsubmit="handleAuth(event)">
                 <label class="form-label">Email Address</label>
-                <input type="email" class="form-control" placeholder="eco@warrior.com" required>
+                <input id="login-email" type="email" class="form-control" placeholder="eco@warrior.com" required>
                 
                 <label class="form-label">Password</label>
-                <input type="password" class="form-control" placeholder="••••••••" required>
+                <input id="login-password" type="password" class="form-control" placeholder="••••••••" required>
                 
                 <button type="submit" class="btn btn-success w-100 py-2 fw-bold">Log In</button>
             </form>
@@ -98,18 +99,19 @@
             <p class="auth-subtitle">Create an account to start tracking your impact</p>
             <form id="registerForm" onsubmit="handleAuth(event)">
                 <label class="form-label">Full Name</label>
-                <input type="text" class="form-control" placeholder="Your Name" required>
+                <input id="register-name" type="text" class="form-control" placeholder="Your Name" required>
 
                 <label class="form-label">Email Address</label>
-                <input type="email" class="form-control" placeholder="eco@warrior.com" required>
+                <input id="register-email" type="email" class="form-control" placeholder="eco@warrior.com" required>
                 
                 <label class="form-label">Password</label>
-                <input type="password" class="form-control" placeholder="••••••••" required>
+                <input id="register-password" type="password" class="form-control" placeholder="••••••••" required>
                 
                 <button type="submit" class="btn btn-success w-100 py-2 fw-bold">Register</button>
             </form>
             <span class="toggle-link" onclick="toggleAuth('login')">Already have an account? Back to login.</span>
         </div>
+        <div id="auth-status" class="auth-status" role="alert"></div>
     </div>
 </div>
 
@@ -257,15 +259,47 @@
         }
     }
 
-    function handleAuth(event) {
-        event.preventDefault(); // Stop page refresh
-        
-        // Hide auth screen, show main app
-        document.getElementById('auth-view').classList.add('hidden');
-        document.getElementById('main-app-view').classList.remove('hidden');
-        
-        // Initialize the TensorFlow model ONLY after they log in
-        init();
+    async function handleAuth(event) {
+        event.preventDefault();
+        const status = document.getElementById('auth-status');
+        const isRegister = event.target.id === 'registerForm';
+        const payload = isRegister ? {
+            fullName: document.getElementById('register-name').value,
+            email: document.getElementById('register-email').value,
+            password: document.getElementById('register-password').value
+        } : {
+            email: document.getElementById('login-email').value,
+            password: document.getElementById('login-password').value
+        };
+
+        status.innerText = 'Connecting...';
+        try {
+            const response = await fetch(
+                isRegister ? '/api/auth/register' : '/api/auth/login',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            const data = await response.json();
+            if (!response.ok) {
+                status.innerText = data.message || 'Authentication failed.';
+                return;
+            }
+
+            localStorage.setItem('userToken', data.token);
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('main-app-view').classList.remove('hidden');
+            init();
+        } catch (error) {
+            console.error('Authentication failed', error);
+            status.innerText = 'Unable to reach the server.';
+        }
+    }
+
+    function authHeaders() {
+        const token = localStorage.getItem('userToken');
+        return token ? { 'Authorization': `Bearer ${token}` } : {};
     }
 
     // ==========================================
@@ -363,7 +397,10 @@
         btn.disabled = true;
 
         try {
-            await fetch(`/api/waste?item=${currentPrediction}&_=${Date.now()}`);
+            const response = await fetch(
+                `/api/waste?item=${encodeURIComponent(currentPrediction)}&_=${Date.now()}`,
+                { headers: authHeaders() });
+            if (!response.ok) throw new Error('Unable to save scan.');
             
             const richData = {
                 "Mobile Phone": {
@@ -447,11 +484,14 @@
         switchTab('history');
         
         try {
-            const response = await fetch('/api/history?_=' + Date.now());
+            const response = await fetch('/api/history?_=' + Date.now(), {
+                headers: authHeaders()
+            });
+            if (!response.ok) throw new Error('Unable to load history.');
             allHistoryData = await response.json();
         } catch(e) {
-            console.log("Mocking data for display since backend is unlinked.");
-            allHistoryData = [{itemName: "Mobile Phone", timestamp: "2026-04-23 10:00:00", category: "Hazardous"}];
+            console.error("Unable to load history", e);
+            allHistoryData = [];
         }
         
         let gold = 0; let co2 = 0; let plastic = 0;

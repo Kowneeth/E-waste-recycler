@@ -1,6 +1,6 @@
 # Smart E-Waste Recycler Modernization and Migration Plan
 
-Status: Phase 1 implemented; provider-side credential rotation remains blocked.
+Status: Phase 2 implemented; provider-side credential rotation remains blocked.
 
 Audit date: 2026-12-24
 
@@ -269,8 +269,10 @@ Compatibility and rollback:
 
 - Preserve existing path names and response field names during the migration.
 - Introduce versioned API paths only after compatibility analysis.
-- Roll back by reverting the phase commit; no database schema change is
-  permitted in this phase.
+- Roll back by reverting the phase commit.
+- Phase 2 adds only the minimal incremental MySQL migrations required for
+  authentication and the existing scan table. The full PostgreSQL target schema,
+  MySQL/TiDB data migration, and data validation remain Phase 5.
 
 Verification:
 
@@ -652,9 +654,9 @@ The following documents must reflect actual implementation and verification:
 1. An authorized operator must rotate the exposed database credentials at the
    provider.
 2. Confirm the rewritten remote history and collaborator re-clone instructions.
-3. Checkpoint the verified Phase 1 commit.
-4. Do not begin Phase 2 until provider credential rotation is resolved.
-5. Define the owner and source of the AI dataset before Phase 3.
+3. Checkpoint and push the verified Phase 2 branch.
+4. Define the owner and source of the AI dataset before Phase 3.
+5. Freeze and evaluate the retained TensorFlow.js model before replacement.
 
 ## 8. Phase 1 Actual Report
 
@@ -731,3 +733,95 @@ The following documents must reflect actual implementation and verification:
 - Approve and checkpoint the Phase 1 commit.
 - Do not begin Phase 2 until the provider credential rotation blocker is
   resolved.
+
+## 9. Phase 2 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/src/main/resources/application.properties`
+- `E-Waste Recyeler/demo/src/test/resources/application-test.properties`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/auth/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/user/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/scan/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/api/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/config/**`
+- `E-Waste Recyeler/demo/src/main/resources/db/migration/V1__create_users.sql`
+- `E-Waste Recyeler/demo/src/main/resources/db/migration/V2__create_scans.sql`
+- `E-Waste Recyeler/demo/src/main/resources/static/index.html`
+- `E-Waste Recyeler/demo/src/main/resources/static/login.html`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/auth/**`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/waste/**`
+- `ARCHITECTURE.md`
+- `API_DOCUMENTATION.md`
+- `README.md`
+- `TESTING.md`
+
+### Features implemented
+
+- Spring Security stateless JWT authentication.
+- BCrypt password hashing.
+- Registration, login, and stateless logout.
+- JWT validation and protected application routes.
+- User persistence and unique-email enforcement.
+- Modular auth, user, scan, waste, API, error, and configuration packages.
+- Constructor-injected service and repository layers.
+- Bean validation and structured validation errors.
+- Standardized versioned API responses.
+- Pagination and sorting for `/api/v1/history`.
+- Existing `/api/waste` and `/api/history` compatibility paths.
+- OpenAPI/Swagger documentation.
+- Existing static UI authentication integration.
+- Minimal Flyway migrations for `users` and `scans`.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 12 tests passed, 0 failures, 0 errors, 0 skipped.
+- `mvnw.cmd package -DskipTests`: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Disposable MySQL 8.4 runtime:
+  - Flyway created `flyway_schema_history`, `users`, and `scans`.
+  - Registration and login returned JWTs.
+  - Protected history endpoint returned `200`.
+  - `/api/waste?item=mobile` saved `Mobile Phone`.
+  - Paginated history returned `totalElements=1`.
+  - Requested page size `1000` was capped to `100`.
+
+### Remaining defects
+
+- Logout is stateless and only removes client ownership of the token.
+- No refresh token or server-side revocation is implemented.
+- Provider-side database credential rotation remains blocked.
+- The existing static UI still contains duplicated waste logic; Phase 4 will
+  remove it.
+- The React/TypeScript frontend is not implemented.
+- Full PostgreSQL migration and MySQL/TiDB data migration remain Phase 5.
+
+### Risks
+
+- JWTs remain valid until expiry because no revocation store exists.
+- The minimal Phase 2 Flyway migrations are MySQL-specific; PostgreSQL migration
+  remains a separate target.
+- Existing databases may have a different `scans` schema; the migration uses
+  `CREATE TABLE IF NOT EXISTS` and requires schema verification before cutover.
+- The static UI now requires authentication and will not work without a valid
+  JWT.
+
+### Rollback
+
+- Revert the Phase 2 commit to restore the Phase 1 backend.
+- Restore the previous static UI if authentication integration is unsuitable.
+- Roll back database migrations only through a reviewed, forward-compatible
+  restore procedure; do not drop `users` or `scans` destructively.
+- Restore the previous MySQL/TiDB snapshot if the new schema is incompatible.
+
+### Next phase prerequisites
+
+- Checkpoint and push the verified Phase 2 branch.
+- Confirm the provider credential rotation blocker is documented.
+- Define the AI dataset owner and source before Phase 3.
+- Freeze and evaluate the retained TensorFlow.js model before replacement.

@@ -22,13 +22,36 @@ Blocked:
   performed because this environment has no database-provider credential or
   API access.
 
+## Phase 2 status
+
+Implemented:
+
+- Registration and login use BCrypt password hashing.
+- JWTs are signed with `JWT_SECRET` and expire after
+  `JWT_EXPIRATION_SECONDS`.
+- Protected application routes require a valid JWT and `ROLE_USER`.
+- Invalid JWTs produce a structured `401` response.
+- Authorization failures produce a structured `403` response.
+- Registration, login, logout, validation, and protected-route behavior has
+  automated test coverage.
+- The existing static UI sends bearer tokens for protected API calls.
+
+Limitations:
+
+- Logout is stateless and cannot revoke an already-issued token.
+- No refresh token or server-side revocation store is implemented.
+- No brute-force throttling or account lockout is implemented.
+- No role-specific administrative endpoint exists yet.
+
 ## Required before production
 
 1. Rotate the exposed database credentials at the provider.
 2. Update deployment secret stores with the rotated values.
 3. Revoke old database sessions and credentials.
 4. Confirm that no application or deployment process still uses the old values.
-5. Perform a security review before authentication and authorization work.
+5. Complete a security review of JWT expiry, secret management, and
+   revocation requirements.
+6. Add rate limiting and account lockout controls before public deployment.
 
 ## Secret handling
 

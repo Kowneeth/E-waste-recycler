@@ -1,24 +1,27 @@
-package com.example.demo.model;
+package com.example.demo.waste;
 
 import java.util.List;
 
 public class WasteItem {
 
-    private String name;
-    private boolean isHazardous;
-    private String dangerDetails;      // Specific danger info
-    private List<String> components;   // List of parts
-    private String recyclingSteps;     // Step-by-step guide
+    private final String name;
+    private final boolean isHazardous;
+    private final String dangerDetails;
+    private final List<String> components;
+    private final String recyclingSteps;
 
-    public WasteItem(String name, boolean isHazardous, String dangerDetails, List<String> components, String recyclingSteps) {
+    public WasteItem(
+            String name,
+            boolean isHazardous,
+            String dangerDetails,
+            List<String> components,
+            String recyclingSteps) {
         this.name = name;
         this.isHazardous = isHazardous;
         this.dangerDetails = dangerDetails;
-        this.components = components;
+        this.components = List.copyOf(components);
         this.recyclingSteps = recyclingSteps;
     }
-
-    // 👇 ADDING GETTERS REMOVES THE YELLOW LINES 👇
 
     public String getName() {
         return name;

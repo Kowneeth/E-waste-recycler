@@ -1,0 +1,80 @@
+# Architecture
+
+## Current runtime
+
+- Java 17.
+- Spring Boot 4.0.2.
+- Spring MVC REST APIs.
+- Spring Security with stateless JWT authentication.
+- Spring Data JPA and Hibernate.
+- MySQL/TiDB for the current runtime database.
+- Flyway for incremental MySQL schema migrations.
+- TensorFlow.js model assets served by the existing static application.
+- Spring Boot Actuator health endpoint.
+- OpenAPI/Swagger UI.
+
+## Backend packages
+
+- `com.example.demo.auth`: registration, login, logout, JWT, and security.
+- `com.example.demo.user`: persisted user entity, repository, and user details.
+- `com.example.demo.scan`: scan entity, repository, service, and response DTO.
+- `com.example.demo.waste`: waste classification, response, and REST controller.
+- `com.example.demo.common.api`: standardized API response and pagination
+  envelopes.
+- `com.example.demo.common.error`: centralized request error handling.
+- `com.example.demo.config`: OpenAPI configuration.
+
+The existing `WasteController` and `model` package were replaced by package-
+owned service and persistence classes. Existing `/api/waste` and `/api/history`
+paths remain for compatibility.
+
+## Authentication flow
+
+1. Registration normalizes the email, hashes the password with BCrypt, persists
+   the user, and returns a JWT.
+2. Login authenticates through Spring Security and returns a JWT.
+3. The JWT filter reads `Authorization: Bearer <token>`.
+4. The filter validates the token and loads the user from the database.
+5. Protected API routes use the resulting Spring Security authentication.
+6. Logout is stateless; the client discards the token.
+
+No refresh token or server-side token revocation is implemented.
+
+## Waste and scan flow
+
+1. `WasteController` validates the label.
+2. `WasteService` preserves the current supported-label classification.
+3. Known items are persisted through `ScanService`.
+4. Unknown items return a safe unknown response without a scan record.
+5. Compatibility endpoints return direct legacy JSON.
+6. Versioned endpoints return standardized API/pagination envelopes.
+
+## Database
+
+Current runtime:
+
+- `users`: authentication data.
+- `scans`: existing scan history.
+- `flyway_schema_history`: Flyway migration state.
+
+`spring.jpa.hibernate.ddl-auto=none`. Flyway owns schema changes.
+
+Phase 2 adds minimal incremental MySQL migrations for `users` and `scans`.
+The full PostgreSQL target schema and MySQL/TiDB data migration remain Phase 5.
+
+## Security boundaries
+
+- Registration and login are public.
+- Logout and application APIs require authentication.
+- Static assets, health, info, and OpenAPI routes are public.
+- Passwords are hashed with BCrypt.
+- JWTs are signed with `JWT_SECRET`.
+- Request validation and centralized error handling are enabled.
+- No password, token, or database credential is stored in source.
+
+## Operational endpoints
+
+- `/actuator/health`
+- `/actuator/info`
+- `/v3/api-docs`
+- `/swagger-ui/index.html`
