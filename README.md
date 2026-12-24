@@ -61,12 +61,16 @@ training/evaluation dataset. No accuracy or calibration claim is made.
 
 ```powershell
 Set-Location ".\E-Waste Recyeler\demo\ai"
-npm install
+npm ci
 npm run verify-model
+npm run test:synthetic
+npm run smoke:synthetic
 ```
 
-Evaluation requires a real `dataset/dataset_manifest.json`. The script exits
-without a report if it is missing.
+Synthetic scenarios are smoke tests only and are not used to calculate model
+metrics. Real evaluation requires an authorized, representative
+`dataset/dataset_manifest.json` marked `dataType: "real-world"` and
+`accuracyEligible: true`; the evaluator rejects synthetic scenario manifests.
 
 ## Test and build
 

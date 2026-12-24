@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1",
+  "generator": "simulator/generate-scenarios.js",
+  "generatorVersion": "1",
+  "modelVersion": "baseline-v1",
+  "inputSize": 224,
+  "dataType": "synthetic",
+  "purpose": "pipeline-smoke-only",
+  "accuracyEligible": false,
+  "notice": "Synthetic icons are not ground-truth samples and must not be used to calculate model accuracy or calibration.",
+  "scenarios": [
+    {
+      "id": "scenario-01",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "mobile phone",
+      "image": "images/scenario-01.png",
+      "sha256": "515353B8845EDAC483E611DD776361D60B485384B7693D0F38FE39E79F00770A"
+    },
+    {
+      "id": "scenario-02",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "keyboard",
+      "image": "images/scenario-02.png",
+      "sha256": "A3E0A6C4D7FEFFED842EC4159E8216DAC4DCAD14431ADE9C0EEC05CBD6C7F1F2"
+    },
+    {
+      "id": "scenario-03",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "computer monitor",
+      "image": "images/scenario-03.png",
+      "sha256": "D3DBE9713DDDEA1E82874663F9874875E6160F3BC06A1E1B44AF113D5D9BE5C3"
+    },
+    {
+      "id": "scenario-04",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "computer mouse",
+      "image": "images/scenario-04.png",
+      "sha256": "789B868A4F9A4B37AA86B024B778070D5471FDEB735B47FF9474350A47613FB8"
+    },
+    {
+      "id": "scenario-05",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "printer",
+      "image": "images/scenario-05.png",
+      "sha256": "984BF7B00DE8CD9C09D4150FDBE40D02419585ED809C69AE219F43C92395E46B"
+    },
+    {
+      "id": "scenario-06",
+      "scenarioType": "synthetic-flat-icon",
+      "object": "toaster (outside the supported label set)",
+      "image": "images/scenario-06.png",
+      "sha256": "6D9554D7924A30643760BC68028CB738502CAE5281AC3EDE10DC12EC33EBB241"
+    }
+  ]
+}

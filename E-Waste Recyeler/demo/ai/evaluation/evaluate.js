@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import * as tf from "@tensorflow/tfjs";
-import sharp from "sharp";
+import { createIoHandler, imageTensor } from "./model-runtime.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const aiDirectory = path.resolve(currentDirectory, "..");
@@ -21,55 +21,6 @@ function sha256(filePath) {
     .update(fs.readFileSync(filePath))
     .digest("hex")
     .toUpperCase();
-}
-
-function createIoHandler(modelPath) {
-  const modelTopology = JSON.parse(fs.readFileSync(modelPath, "utf8"));
-  const modelDirectory = path.dirname(modelPath);
-  const weightSpecs = [];
-  for (const manifestEntry of modelTopology.weightsManifest) {
-    for (const weightSpec of manifestEntry.weights) {
-      weightSpecs.push(weightSpec);
-    }
-  }
-
-  const weights = [];
-  for (const manifestEntry of modelTopology.weightsManifest) {
-    for (const weightPath of manifestEntry.paths) {
-      weights.push(fs.readFileSync(path.join(modelDirectory, weightPath)));
-    }
-  }
-  const combinedWeights = Buffer.concat(weights);
-  const weightData = combinedWeights.buffer.slice(
-    combinedWeights.byteOffset,
-    combinedWeights.byteOffset + combinedWeights.byteLength);
-
-  return {
-    load() {
-      return Promise.resolve({
-        modelTopology: modelTopology.modelTopology,
-        weightSpecs,
-        weightData
-      });
-    }
-  };
-}
-
-async function imageTensor(imagePath, inputSize) {
-  const { data, info } = await sharp(imagePath)
-    .removeAlpha()
-    .resize(inputSize, inputSize, { fit: "cover" })
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const channels = info.channels;
-  if (channels !== 3) {
-    throw new Error(`Expected 3 channels for ${imagePath}, got ${channels}`);
-  }
-  return tf.tidy(() =>
-    tf.tensor3d(new Uint8Array(data), [inputSize, inputSize, 3])
-      .toFloat()
-      .div(255)
-      .expandDims(0));
 }
 
 function confusionMatrix(labels, actual, predicted) {
@@ -94,6 +45,24 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   if (manifest.modelVersion !== registry.modelVersion) {
     throw new Error("Dataset manifest modelVersion does not match the registry.");
+  }
+  if (manifest.dataType === "synthetic"
+      || manifest.purpose === "pipeline-smoke-only") {
+    throw new Error(
+      "Synthetic pipeline scenarios cannot be used for accuracy evaluation.");
+  }
+  if (manifest.dataType !== "real-world"
+      || manifest.accuracyEligible !== true) {
+    throw new Error(
+      "Evaluation requires an authorized real-world dataset explicitly marked accuracyEligible.");
+  }
+  if (typeof manifest.source !== "string"
+      || !manifest.source.trim()
+      || manifest.source.includes("replace-with")
+      || typeof manifest.license !== "string"
+      || !manifest.license.trim()
+      || manifest.license.includes("replace-with")) {
+    throw new Error("Dataset source and license must be documented.");
   }
   if (JSON.stringify(manifest.labels) !== JSON.stringify(registry.labels)) {
     throw new Error("Dataset labels do not match the model registry.");
@@ -173,8 +142,12 @@ async function main() {
   const evaluationLabels = [...registry.labels, "unknown"];
   const report = {
     modelVersion: registry.modelVersion,
+    dataType: manifest.dataType,
+    accuracyEligible: true,
     manifestVersion: manifest.manifestVersion,
     datasetVersion: manifest.datasetVersion,
+    source: manifest.source,
+    license: manifest.license,
     evaluatedAt: new Date().toISOString(),
     sampleCount: actual.length,
     accuracy: correct / actual.length,

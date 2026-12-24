@@ -17,6 +17,10 @@ function main() {
   }
 
   const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+  if (report.dataType !== "real-world" || report.accuracyEligible !== true) {
+    throw new Error(
+      "Calibration requires a real-world evaluation report explicitly marked accuracyEligible.");
+  }
   if (!Array.isArray(report.predictions) || report.predictions.length === 0) {
     throw new Error("Evaluation report contains no predictions.");
   }

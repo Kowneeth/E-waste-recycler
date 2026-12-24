@@ -40,12 +40,13 @@ Available:
 - Reproducible model hash verification.
 - Reproducible TensorFlow.js evaluation script.
 - Reproducible calibration report tooling.
+- Deterministic synthetic image scenarios for pipeline smoke tests.
 - Dataset manifest template.
 - Unknown-object rejection counters in the evaluation report.
 
 Not yet available:
 
-- Reproducible dataset manifest.
+- Reproducible real-world evaluation dataset manifest.
 - Held-out test set.
 - Confusion matrix.
 - Per-class metrics.
@@ -57,14 +58,20 @@ Not yet available:
 
 - `npm run verify-model` verified all three baseline file hashes and label
   agreement.
+- `npm run test:synthetic` verifies reproducible synthetic scenario generation,
+  PNG dimensions, and content hashes in `demo/ai/data/synthetic/`.
+- `npm run smoke:synthetic` runs the baseline model on generated flat icons and
+  checks image decoding and finite output shape. It writes no evaluation report
+  and does not compare predictions with scenario descriptions.
+- The accuracy evaluator and calibrator reject synthetic inputs/reports.
 - `npm run calibrate` is available but requires a real evaluation report.
-- A synthetic one-sample smoke test loaded the model and wrote a report.
-  It is not an accuracy evaluation and is not used as evidence.
 - `npm audit --audit-level=high` reported zero vulnerabilities.
 
 ## Limitations
 
 - The model's training dataset and source are not available in this repository.
+- Synthetic flat icons are not photographs or ground-truth samples and are
+  ineligible for accuracy or calibration evaluation.
 - No accuracy claim is made.
 - The model is not evidence that an object is safe to handle.
 - Recycling instructions are separate from model confidence.

@@ -883,14 +883,15 @@ The following documents must reflect actual implementation and verification:
 - `script.js` syntax: passed.
 - `npm run verify-model`: passed.
 - `npm audit --audit-level=high`: 0 vulnerabilities.
-- Synthetic one-sample evaluation smoke test: script loaded the model and wrote
-  a report.
-- Synthetic calibration smoke test: wrote an expected calibration error and
-  Brier score report.
+- Earlier synthetic smoke outputs were not model evidence; they did not use
+  representative ground-truth images.
+- Deterministic synthetic icons are now generated for inference-pipeline smoke
+  tests only; the smoke command writes no evaluation report.
+- The accuracy evaluator and calibrator reject synthetic manifests and reports.
 - Real dataset evaluation: not executed because no dataset manifest or
   licensed dataset exists.
 
-The synthetic smoke test is not a model accuracy result.
+Synthetic smoke tests are not model accuracy or calibration results.
 
 ### Remaining defects
 
