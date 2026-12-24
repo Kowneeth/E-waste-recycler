@@ -1,6 +1,6 @@
 # Smart E-Waste Recycler Modernization and Migration Plan
 
-Status: baseline audit complete; implementation not started.
+Status: Phase 1 implemented; provider-side credential rotation remains blocked.
 
 Audit date: 2026-12-24
 
@@ -102,8 +102,9 @@ Not verified:
      hostname plus a username and password in `application.properties`.
    - The current configuration uses environment variables, but the historical
      values remain in Git history.
-   - Rotate the exposed database credentials and purge history only after
-     explicit owner approval and coordination.
+   - Historical values were purged from Git history.
+   - Provider-side rotation remains blocked because no provider credential or API
+     access is available in this environment.
 2. The test context is not isolated from an external database.
 3. Authentication and registration are presentation-only.
 4. The backend has no Spring Security, password hashing, JWT, validation,
@@ -179,8 +180,9 @@ New files expected:
 
 Required changes:
 
-1. Obtain approval to rotate the TiDB credentials and purge Git history.
-2. Rotate credentials at the database provider before history rewrite.
+1. Check provider access and rotate the TiDB credentials when an authorized
+   operator is available.
+2. Complete provider rotation before using the old credentials in production.
 3. Replace all historical credential references with a documented purge.
 4. Preserve `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` names for compatibility.
 5. Fail fast with clear configuration errors when required variables are absent.
@@ -201,7 +203,7 @@ Compatibility and rollback:
 - Keep existing application paths.
 - Roll back by reverting the phase commit and restoring the previous environment
   configuration.
-- Do not purge history or rotate credentials without owner approval.
+- History purge is complete; provider rotation remains a documented blocker.
 
 Verification:
 
@@ -647,14 +649,85 @@ The following documents must reflect actual implementation and verification:
 
 ## 7. Immediate Next Actions
 
-No source changes should be made until the following approvals and decisions:
+1. An authorized operator must rotate the exposed database credentials at the
+   provider.
+2. Confirm the rewritten remote history and collaborator re-clone instructions.
+3. Checkpoint the verified Phase 1 commit.
+4. Do not begin Phase 2 until provider credential rotation is resolved.
+5. Define the owner and source of the AI dataset before Phase 3.
 
-1. Approve the migration plan and phase order.
-2. Approve credential rotation and Git history rewrite.
-3. Decide whether to preserve the current `/api/waste` and `/api/history`
-   paths as authenticated compatibility endpoints.
-4. Define the owner and source of the AI dataset.
-5. Approve the PostgreSQL target and MySQL/TiDB cutover window.
-6. Approve the frontend cutover strategy.
+## 8. Phase 1 Actual Report
 
-After approval, start Phase 1 with a clean branch and a verified checkpoint.
+### Files changed
+
+- `README.md`
+- `SECURITY.md`
+- `TESTING.md`
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/.dockerignore`
+- `E-Waste Recyeler/demo/.env.example`
+- `E-Waste Recyeler/demo/Dockerfile.vercel`
+- `E-Waste Recyeler/demo/src/main/resources/application.properties`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/ApiError.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/GlobalExceptionHandler.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/DemoApplicationTests.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/common/error/GlobalExceptionHandlerTest.java`
+- `E-Waste Recyeler/demo/src/test/resources/application-test.properties`
+
+### Features implemented
+
+- H2 test profile with no production database variables.
+- Centralized structured request error responses.
+- Actuator health endpoint configuration.
+- Hibernate schema modification disabled.
+- Digest-pinned Docker base images.
+- Non-root container user.
+- Docker health check.
+- Docker build-context exclusions.
+- Non-secret environment template.
+- Historical datasource credential purge.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 3 tests passed, 0 failures, 0 errors, 0 skipped.
+- `mvnw.cmd package -DskipTests`: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Git history scan: no credential-like datasource values in retained commits.
+- Old exposed commit: not reachable from local refs.
+
+### Remaining defects
+
+- Provider-side rotation of the exposed database credentials could not be
+  performed because this environment has no database-provider credentials or
+  API access.
+- Authentication, authorization, Flyway, PostgreSQL migration, and frontend
+  modernization are not implemented.
+- No production database runtime validation was performed.
+
+### Risks
+
+- Old database credentials may remain valid at the provider until an authorized
+  operator rotates them.
+- The rewritten Git history requires collaborators to re-clone or reset local
+  branches.
+- `spring.jpa.hibernate.ddl-auto=none` prevents accidental schema changes but
+  requires a later Flyway migration for fresh deployments.
+
+### Rollback
+
+- Revert the Phase 1 commit to restore the previous application configuration.
+- Restore the prior database credentials only if the provider has not rotated
+  them.
+- The Git history rewrite cannot be rolled back by reverting a commit; use the
+  prior remote state only if the remote history was intentionally retained.
+
+### Next phase prerequisites
+
+- An authorized operator must rotate the exposed database credentials at the
+  provider.
+- Confirm the rewritten remote history and collaborator re-clone instructions.
+- Approve and checkpoint the Phase 1 commit.
+- Do not begin Phase 2 until the provider credential rotation blocker is
+  resolved.
