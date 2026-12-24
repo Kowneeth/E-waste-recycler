@@ -60,6 +60,23 @@ Blocked:
 - Environmental impact figures are not shown because no verified methodology
   exists.
 
+## Phase 5-6 status
+
+Implemented:
+
+- PostgreSQL target migrations are version-controlled.
+- Staged import is non-destructive and uses `ON CONFLICT DO NOTHING`.
+- Backup and restore scripts use environment variables.
+- React route guards require a stored JWT.
+- Frontend API requests use bearer tokens.
+
+Limitations:
+
+- JWTs are stored in browser local storage; XSS protection remains required.
+- Production PostgreSQL cutover has not been approved.
+- Production MySQL/TiDB data has not been validated.
+- Restore is destructive and must target a reviewed database.
+
 ## Required before production
 
 1. Rotate the exposed database credentials at the provider.

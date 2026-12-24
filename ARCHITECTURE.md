@@ -92,3 +92,22 @@ The full PostgreSQL target schema and MySQL/TiDB data migration remain Phase 5.
 - `/actuator/info`
 - `/v3/api-docs`
 - `/swagger-ui/index.html`
+
+## PostgreSQL target profile
+
+`application-postgres.properties` selects PostgreSQL JDBC, PostgreSQL
+Hibernate dialect, and `db/postgresql` Flyway migrations. The MySQL/TiDB
+profile remains the current runtime compatibility path.
+
+The PostgreSQL schema adds typed timestamps, JSONB catalog fields, model
+version metadata, and indexes. Existing scan timestamps remain available as a
+compatibility string and are synchronized to `scanned_at`.
+
+## React frontend
+
+The `frontend` package is a separate React 19/TypeScript/Vite application.
+It uses Tailwind CSS, Recharts, React Router, Vitest, and Playwright.
+
+Vite proxies `/api` to Spring. The frontend stores JWTs in local storage,
+guards protected routes, loads the retained model metadata, rejects uncertain
+predictions, and renders API-provided catalog data.

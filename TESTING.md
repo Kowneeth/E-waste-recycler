@@ -100,6 +100,28 @@ Actual results:
 The synthetic smoke test used a one-sample generated image and is not a model
 accuracy result.
 
+### Phase 5-6 verification
+
+Executed on 2026-12-24:
+
+- Backend tests: 12 passed.
+- PostgreSQL 16 profile application: health returned `UP`.
+- Flyway tables: `users`, `scans`, `waste_categories`, `model_versions`.
+- Flyway history: 4 successful migrations.
+- Staged import script: passed.
+- Normalized content validation: users and scans hashes matched.
+- PostgreSQL backup: passed.
+- PostgreSQL restore: passed with 1 user, 1 scan, 4 migrations.
+- Frontend build: passed.
+- Frontend unit tests: 2 passed.
+- Default E2E suite: 2 passed, 1 backend-gated test skipped.
+- Gated frontend/backend E2E suite: 3 passed.
+- Model metadata E2E: `baseline-v1`, threshold `0.85`.
+- Frontend dependency audit: 0 vulnerabilities.
+
+The backend-gated E2E test requires `RUN_BACKEND_E2E=1` and a running Spring
+application.
+
 ## Test coverage
 
 Current tests cover:
@@ -118,7 +140,7 @@ Not yet covered:
 
 - Refresh-token revocation.
 - Automated database rollback.
-- Frontend behavior.
+- Backend-gated frontend registration flow.
 - AI evaluation and unknown-object rejection.
 - Real held-out AI accuracy and calibration.
 - Security scanning and load testing.

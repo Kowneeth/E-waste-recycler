@@ -2,8 +2,7 @@
 
 ## Current target
 
-The current runtime database is MySQL/TiDB. PostgreSQL remains a planned
-target for Phase 5.
+The current runtime database is MySQL/TiDB. PostgreSQL is implemented as a target profile and Flyway migration set.
 
 Hibernate schema modification is disabled:
 
@@ -55,11 +54,32 @@ application image was run against it. Flyway created:
 Registration, login, protected history, and compatible waste persistence were
 verified against this database.
 
+## PostgreSQL target schema
+
+Flyway migrations under `db/postgresql` create:
+
+- `users`: user identity, BCrypt hash, role, created/updated timestamps.
+- `scans`: user reference, item name, category, compatibility timestamp,
+  typed `scanned_at`, and indexes.
+- `waste_categories`: catalog fields, JSONB components and aliases, review
+  status, and catalog version.
+- `model_versions`: model version, labels, input size, threshold status,
+  model status, and SHA-256 JSON.
+
+The `scans` table keeps a compatibility `timestamp` string and a typed
+`scanned_at` value synchronized by a PostgreSQL trigger.
+
+## Data migration validation
+
+The PowerShell scripts export MySQL/TiDB users and scans, stage them into
+PostgreSQL, and compare normalized SHA-256 content hashes. The import is
+non-destructive: it inserts with `ON CONFLICT DO NOTHING`.
+
+Backup and restore scripts use `pg_dump` and `pg_restore`.
+
 ## Remaining work
 
 - Validate existing MySQL/TiDB `scans` schema differences.
 - Export existing records.
-- Design the PostgreSQL target schema.
-- Add indexes, constraints, foreign keys, and typed timestamps.
-- Validate row counts and content checksums.
-- Test backup and restore.
+- Validate existing MySQL/TiDB production data against the target schema.
+- Run a production cutover and retain MySQL/TiDB until approval.

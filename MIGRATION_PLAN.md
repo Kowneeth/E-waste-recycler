@@ -1,6 +1,6 @@
 # Smart E-Waste Recycler Modernization and Migration Plan
 
-Status: Phase 3-4 implemented; real dataset evaluation and safety review remain blocked.
+Status: Phase 5-6 implemented; production cutover and React deployment remain gated.
 
 Audit date: 2026-12-24
 
@@ -927,3 +927,86 @@ The synthetic smoke test is not a model accuracy result.
 - Obtain authorized safety review for catalog entries.
 - Checkpoint and push the verified Phase 3-4 branch.
 - Do not claim AI accuracy or safety validation until evidence exists.
+
+## 11. Phase 5-6 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/src/main/resources/application-postgres.properties`
+- `E-Waste Recyeler/demo/src/main/resources/db/postgresql/**`
+- `E-Waste Recyeler/demo/scripts/**`
+- `E-Waste Recyeler/demo/frontend/**`
+- `ARCHITECTURE.md`
+- `DATABASE_SCHEMA.md`
+- `DEPLOYMENT.md`
+- `README.md`
+- `TESTING.md`
+- `CHANGELOG.md`
+
+### Features implemented
+
+- PostgreSQL target profile and Hibernate dialect.
+- Flyway migrations for users, typed scans, waste catalog, and model versions.
+- Compatibility `timestamp` string plus typed `scanned_at` trigger.
+- MySQL/TiDB export script.
+- Non-destructive PostgreSQL staged import.
+- Normalized content hash validation.
+- PostgreSQL backup and restore scripts.
+- React 19, TypeScript, Vite, Tailwind CSS, Recharts, and Playwright.
+- Login, registration, JWT route guards, logout, scanner, history, and
+  dashboard.
+- Browser model-version and label verification.
+- Unknown/uncertain scanner state.
+- API-provided catalog response rendering.
+- Frontend unit and E2E tests.
+
+### Tests executed and actual results
+
+- Backend tests: 12 passed, 0 failures, 0 errors, 0 skipped.
+- PostgreSQL 16 profile application: health returned `UP`.
+- Flyway: 4 migrations applied successfully.
+- PostgreSQL tables: `users`, `scans`, `waste_categories`, `model_versions`.
+- Staged import: passed.
+- Normalized content validation: users and scans hashes matched.
+- PostgreSQL backup: passed.
+- PostgreSQL restore: passed with 1 user, 1 scan, 4 migrations.
+- Frontend build: passed.
+- Frontend unit tests: 2 passed.
+- Default E2E: 2 passed, 1 backend-gated test skipped.
+- Gated frontend/backend E2E: 3 passed.
+- Model metadata E2E: `baseline-v1`, threshold `0.85`.
+- Frontend dependency audit: 0 vulnerabilities.
+
+### Remaining defects
+
+- No production MySQL/TiDB data has been exported or validated.
+- PostgreSQL cutover is not approved or executed.
+- React build is not yet served by the Spring deployment.
+- Provider-side database credential rotation remains blocked.
+- Real AI accuracy and calibration remain unavailable.
+- Catalog safety entries remain `legacy-unreviewed`.
+
+### Risks
+
+- PostgreSQL `scans.timestamp` compatibility field and `scanned_at` trigger
+  require continued validation.
+- Import scripts require local `mysql`, `psql`, `pg_dump`, and `pg_restore`
+  binaries.
+- Restore is destructive and requires an explicitly selected target database.
+- The frontend stores JWTs in local storage; XSS protections remain required.
+- The existing static UI remains a fallback and may drift from React behavior.
+
+### Rollback
+
+- Revert the Phase 5-6 commit to restore Phase 3-4.
+- Restore the previous MySQL/TiDB application configuration.
+- Restore PostgreSQL from a tested backup before destructive changes.
+- Keep the existing static UI available as fallback.
+
+### Next phase prerequisites
+
+- Approve a production PostgreSQL cutover window.
+- Export and validate real MySQL/TiDB records.
+- Integrate the React build into Spring deployment or a separate CDN.
+- Begin Phase 7 only after advanced-feature evidence is available.

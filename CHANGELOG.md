@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Phase 5-6
+
+- Added PostgreSQL target profile and Flyway migrations.
+- Added users, typed scans, waste catalog, and model version schema.
+- Added MySQL/TiDB export, PostgreSQL staged import, validation, backup, and
+  restore scripts.
+- Added React 19, TypeScript, Vite, Tailwind, Recharts, and Playwright
+  frontend.
+- Added login, registration, JWT route guards, scanner, history, and dashboard.
+- Added model metadata verification and unknown-confidence UI handling.
+- Added frontend unit and E2E tests.
+
 ### Phase 3-4
 
 - Added frozen `baseline-v1` model registry and SHA-256 verification.

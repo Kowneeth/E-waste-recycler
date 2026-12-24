@@ -50,3 +50,19 @@ On 2026-12-24:
 - Add backup and restore automation.
 - Add fresh deployment and rollback automation.
 - Add production monitoring and alerting.
+
+## PostgreSQL verification
+
+On 2026-12-24, the Spring application was started with the `postgres`
+profile against a local PostgreSQL 16 database. Flyway applied:
+
+- V1 baseline users
+- V2 scans
+- V3 waste catalog
+- V4 model versions
+
+The application health endpoint returned `UP`.
+
+The staged import, normalized content validation, `pg_dump`, and `pg_restore`
+were tested against disposable PostgreSQL databases. Restored data contained
+1 user, 1 scan, and 4 migration records.

@@ -7,10 +7,12 @@ This repository contains the existing Spring Boot application under
 
 - Java 17 and Spring Boot 4.0.2.
 - MySQL/TiDB is the current runtime database.
-- PostgreSQL migration is planned but not implemented.
+- PostgreSQL target migrations and validation scripts are implemented.
 - Authentication is implemented with stateless JWTs.
 - Phase 3 model versioning and unknown-confidence rejection are implemented.
 - Phase 4 recycling catalog is implemented.
+- Phase 5 PostgreSQL target and migration validation are implemented.
+- Phase 6 React/TypeScript/Vite/Tailwind frontend is implemented.
 - The existing TensorFlow.js model is retained.
 - Phase 1 stabilization is implemented.
 - Phase 2 authentication and backend refactoring is implemented on branch
@@ -45,8 +47,8 @@ Set-Location ".\E-Waste Recyeler\demo"
 ```
 
 The application does not automatically modify the database schema. Minimal
-MySQL migrations are applied by Flyway; the full PostgreSQL migration remains
-a later phase.
+MySQL migrations are applied by Flyway. PostgreSQL migrations are selected by
+the `postgres` profile.
 
 ## AI evaluation
 
@@ -72,6 +74,40 @@ Set-Location ".\E-Waste Recyeler\demo"
 ```
 
 Tests use an isolated H2 database and do not require production credentials.
+
+## PostgreSQL target
+
+The PostgreSQL profile uses `application-postgres.properties` and migrations
+under `src/main/resources/db/postgresql`. The target schema includes users,
+typed scan timestamps, waste categories, and model versions.
+
+Database migration scripts are under `demo/scripts`:
+
+- `export-mysql-tidb.ps1`
+- `import-postgresql.ps1`
+- `validate-migration.ps1`
+- `backup-postgresql.ps1`
+- `restore-postgresql.ps1`
+
+The scripts require database CLI tools and environment variables. They never
+contain credentials.
+
+## React frontend
+
+The frontend is a separate React/TypeScript/Vite package under
+`E-Waste Recyeler/demo/frontend`.
+
+```powershell
+Set-Location ".\E-Waste Recyeler\demo\frontend"
+npm install
+npm run dev
+npm run build
+npm test
+npm run e2e
+```
+
+Vite proxies `/api` to the Spring application. The existing static UI remains
+available as a fallback.
 
 ## Authentication
 
