@@ -1,6 +1,6 @@
 # Smart E-Waste Recycler Modernization and Migration Plan
 
-Status: Phase 2 implemented; provider-side credential rotation remains blocked.
+Status: Phase 3-4 implemented; real dataset evaluation and safety review remain blocked.
 
 Audit date: 2026-12-24
 
@@ -825,3 +825,105 @@ The following documents must reflect actual implementation and verification:
 - Confirm the provider credential rotation blocker is documented.
 - Define the AI dataset owner and source before Phase 3.
 - Freeze and evaluate the retained TensorFlow.js model before replacement.
+
+## 10. Phase 3-4 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/ai/package.json`
+- `E-Waste Recyeler/demo/ai/model_registry/baseline-v1.json`
+- `E-Waste Recyeler/demo/ai/dataset/README.md`
+- `E-Waste Recyeler/demo/ai/dataset/dataset_manifest.example.json`
+- `E-Waste Recyeler/demo/ai/evaluation/verify-model.js`
+- `E-Waste Recyeler/demo/ai/evaluation/evaluate.js`
+- `E-Waste Recyeler/demo/src/main/resources/static/model/model_version.json`
+- `E-Waste Recyeler/demo/src/main/resources/waste/catalog.json`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteCatalogService.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteItem.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteService.java`
+- `E-Waste Recyeler/demo/src/main/resources/static/index.html`
+- `E-Waste Recyeler/demo/src/main/resources/static/script.js`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/auth/AuthControllerIntegrationTest.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/waste/WasteServiceTest.java`
+- `AI_MODEL_CARD.md`
+- `API_DOCUMENTATION.md`
+- `ARCHITECTURE.md`
+- `CHANGELOG.md`
+- `README.md`
+- `SECURITY.md`
+- `TESTING.md`
+
+### Features implemented
+
+- Frozen `baseline-v1` model registry with SHA-256 hashes.
+- Reproducible model hash and label verification.
+- Reproducible TensorFlow.js evaluation script.
+- Reproducible calibration report tooling.
+- Dataset manifest template and explicit missing-data behavior.
+- Browser model-version and label agreement check.
+- Legacy-provisional `0.85` confidence threshold.
+- Unknown/uncertain state for below-threshold predictions.
+- Validated JSON waste catalog with explicit aliases.
+- Safe handling, source, review status, and review-required metadata.
+- Backend catalog service as the source of truth.
+- Frontend API-provided recycling instructions.
+- Removal of duplicated frontend rich-data classification.
+- Removal of unverified environmental impact calculations.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 12 tests passed, 0 failures, 0 errors, 0 skipped.
+- Maven package: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Catalog API: `mobile` returned `Mobile Phone`, safe handling, and
+  `reviewRequired=true`.
+- Inline `index.html` and `login.html` JavaScript syntax: passed.
+- `script.js` syntax: passed.
+- `npm run verify-model`: passed.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- Synthetic one-sample evaluation smoke test: script loaded the model and wrote
+  a report.
+- Synthetic calibration smoke test: wrote an expected calibration error and
+  Brier score report.
+- Real dataset evaluation: not executed because no dataset manifest or
+  licensed dataset exists.
+
+The synthetic smoke test is not a model accuracy result.
+
+### Remaining defects
+
+- No real training/evaluation dataset is present.
+- No held-out accuracy, precision, recall, calibration, or unknown rejection
+  metrics are available.
+- The `0.85` threshold is legacy-provisional and not calibrated.
+- Catalog safety entries remain `legacy-unreviewed`.
+- Provider-side database credential rotation remains blocked.
+- React/TypeScript frontend migration remains Phase 6.
+
+### Risks
+
+- The model may be unsafe for unknown objects because no real unknown-object
+  evaluation exists.
+- Catalog safety details have not been reviewed by an authorized safety
+  reviewer.
+- The frontend now rejects below-threshold predictions but does not claim
+  calibrated accuracy.
+- `catalog.json` is application data, not a verified external safety source.
+
+### Rollback
+
+- Revert the Phase 3-4 commit to restore Phase 2 behavior.
+- Restore the previous static UI if model-version or unknown-state behavior is
+  unsuitable.
+- Restore the previous hardcoded waste service if catalog loading fails.
+- The model files remain unchanged and can be used as `baseline-v1`.
+
+### Next phase prerequisites
+
+- Obtain a licensed, reproducible dataset and owner before real model
+  evaluation.
+- Obtain authorized safety review for catalog entries.
+- Checkpoint and push the verified Phase 3-4 branch.
+- Do not claim AI accuracy or safety validation until evidence exists.

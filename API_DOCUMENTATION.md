@@ -70,7 +70,11 @@ Requires authentication. Returns the existing direct `WasteItem` response:
   "isHazardous": true,
   "dangerDetails": "FIRE RISK: Lithium Battery",
   "components": ["Lithium-Ion Battery"],
-  "recyclingSteps": "..."
+  "recyclingSteps": "...",
+  "safeHandling": "...",
+  "source": "Legacy application behavior; safety review pending",
+  "reviewStatus": "legacy-unreviewed",
+  "reviewRequired": true
 }
 ```
 

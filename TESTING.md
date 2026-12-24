@@ -65,6 +65,41 @@ Actual results:
 
 The disposable containers and network were removed after verification.
 
+### Phase 3-4 verification
+
+Executed on 2026-12-24:
+
+```powershell
+Set-Location ".\E-Waste Recyeler\demo"
+.\mvnw.cmd test
+.\mvnw.cmd package -DskipTests
+docker build --file Dockerfile.vercel --tag ewaste-phase3-4:audit .
+node -e "<inline JavaScript syntax check>"
+Set-Location ".\E-Waste Recyeler\demo\ai"
+npm run verify-model
+npm audit --audit-level=high
+```
+
+Actual results:
+
+- Backend tests: 12 passed, 0 failures/errors/skips.
+- Maven package: passed.
+- Docker build: passed.
+- Container health: HTTP 200 and `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Catalog API: `mobile` returned `Mobile Phone`, safe handling, and
+  `reviewRequired=true`.
+- Inline `index.html` and `login.html` JavaScript syntax: passed.
+- `script.js` syntax: passed.
+- Model hash and label verification: passed.
+- AI dependency audit: 0 vulnerabilities.
+- Evaluation script synthetic smoke test: passed.
+- Calibration script synthetic smoke test: passed.
+- Missing real dataset manifest: explicit failure, no report fabricated.
+
+The synthetic smoke test used a one-sample generated image and is not a model
+accuracy result.
+
 ## Test coverage
 
 Current tests cover:
@@ -85,4 +120,5 @@ Not yet covered:
 - Automated database rollback.
 - Frontend behavior.
 - AI evaluation and unknown-object rejection.
+- Real held-out AI accuracy and calibration.
 - Security scanning and load testing.

@@ -4,11 +4,26 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
+@SpringBootTest
+@ActiveProfiles("test")
 class WasteServiceTest {
 
-    private final WasteService wasteService = new WasteService();
+    @Autowired
+    private WasteService wasteService;
+
+    @BeforeEach
+    void verifyCatalogMetadata() {
+        assertTrue(wasteService.findItem("mobile").getReviewRequired());
+        assertEquals(
+                "legacy-unreviewed",
+                wasteService.findItem("mobile").getReviewStatus());
+    }
 
     @Test
     void preservesSupportedClassifications() {
@@ -21,6 +36,12 @@ class WasteServiceTest {
         assertEquals(
                 "Printer (Inkjet/Laser)",
                 wasteService.findItem("printer").getName());
+        assertEquals(
+                "Monitor (LCD/LED/CRT)",
+                wasteService.findItem("screen").getName());
+        assertEquals(
+                "Printer (Inkjet/Laser)",
+                wasteService.findItem("laser").getName());
     }
 
     @Test
@@ -31,5 +52,7 @@ class WasteServiceTest {
         WasteItem unknown = wasteService.findItem("not-an-ewaste-item");
         assertEquals("Unknown", unknown.getName());
         assertTrue(unknown.getComponents().isEmpty());
+        assertFalse(unknown.getReviewRequired());
+        assertTrue(unknown.getSafeHandling().contains("certified e-waste"));
     }
 }

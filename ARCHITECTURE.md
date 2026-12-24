@@ -28,6 +28,11 @@ The existing `WasteController` and `model` package were replaced by package-
 owned service and persistence classes. Existing `/api/waste` and `/api/history`
 paths remain for compatibility.
 
+`WasteCatalogService` loads and validates `waste/catalog.json`. It maps model
+labels and aliases to a single catalog entry, so backend and frontend responses
+come from one source of truth. Catalog entries are marked
+`legacy-unreviewed` until authorized safety review.
+
 ## Authentication flow
 
 1. Registration normalizes the email, hashes the password with BCrypt, persists
@@ -48,6 +53,15 @@ No refresh token or server-side token revocation is implemented.
 4. Unknown items return a safe unknown response without a scan record.
 5. Compatibility endpoints return direct legacy JSON.
 6. Versioned endpoints return standardized API/pagination envelopes.
+
+## AI model boundary
+
+- The browser loads `model_version.json` and verifies labels against
+  `metadata.json`.
+- `baseline-v1` is frozen by SHA-256 registry entries.
+- Confidence below `0.85` produces an unknown/uncertain state.
+- A real dataset is required for reproducible accuracy and calibration.
+- Evaluation scripts never fabricate metrics.
 
 ## Database
 

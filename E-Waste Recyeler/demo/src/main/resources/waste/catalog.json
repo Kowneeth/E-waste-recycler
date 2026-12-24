@@ -1,0 +1,105 @@
+{
+  "catalogVersion": "legacy-1",
+  "categories": [
+    {
+      "key": "mobile-phone",
+      "name": "Mobile Phone",
+      "hazardous": true,
+      "dangerDetails": "FIRE RISK: Lithium Battery",
+      "components": [
+        "Lithium-Ion Battery",
+        "Glass Screen",
+        "PCB (Gold/Copper)",
+        "Plastic Case"
+      ],
+      "safeHandling": "Do not crush or puncture the device. Keep it away from heat.",
+      "recyclingSteps": "1. BACKUP DATA & FACTORY RESET.\n2. DO NOT CRUSH.\n3. Take to e-waste center.",
+      "source": "Legacy application behavior; safety review pending",
+      "reviewStatus": "legacy-unreviewed",
+      "aliases": [
+        "mobile",
+        "phone"
+      ]
+    },
+    {
+      "key": "computer-mouse",
+      "name": "Computer Mouse",
+      "hazardous": false,
+      "dangerDetails": "Battery Leak Risk",
+      "components": [
+        "ABS Plastic Shell",
+        "Rubber Wheel",
+        "Circuit Board",
+        "Copper Wire"
+      ],
+      "safeHandling": "Remove batteries before handling or recycling.",
+      "recyclingSteps": "1. REMOVE BATTERIES.\n2. Cut USB tail.\n3. Recycle plastic body.",
+      "source": "Legacy application behavior; safety review pending",
+      "reviewStatus": "legacy-unreviewed",
+      "aliases": [
+        "mouse"
+      ]
+    },
+    {
+      "key": "keyboard",
+      "name": "Keyboard",
+      "hazardous": false,
+      "dangerDetails": "Safe to Recycle",
+      "components": [
+        "Plastic Keycaps",
+        "Metal Backplate",
+        "Membrane Sheet",
+        "USB Cable"
+      ],
+      "safeHandling": "Remove batteries if wireless and avoid tearing exposed wiring.",
+      "recyclingSteps": "1. Clean crumbs.\n2. Separate plastic keys.\n3. Bundle cable.",
+      "source": "Legacy application behavior; safety review pending",
+      "reviewStatus": "legacy-unreviewed",
+      "aliases": [
+        "keyboard"
+      ]
+    },
+    {
+      "key": "monitor",
+      "name": "Monitor (LCD/LED/CRT)",
+      "hazardous": true,
+      "dangerDetails": "TOXIC: Mercury, Lead & Arsenic",
+      "components": [
+        "Hard Plastic (ABS)",
+        "Glass / Liquid Crystals",
+        "Mercury/LED Backlighting",
+        "Circuit Boards (Lead Solder)"
+      ],
+      "safeHandling": "Do not dismantle or break the glass. Keep the unit upright.",
+      "recyclingSteps": "1. DO NOT dismantle or break glass.\n2. Secure the power cable.\n3. Take directly to certified drop-off.",
+      "source": "Legacy application behavior; safety review pending",
+      "reviewStatus": "legacy-unreviewed",
+      "aliases": [
+        "monitor",
+        "screen",
+        "display"
+      ]
+    },
+    {
+      "key": "printer",
+      "name": "Printer (Inkjet/Laser)",
+      "hazardous": true,
+      "dangerDetails": "HAZARD: Toner VOCs & Chemical Ink",
+      "components": [
+        "Outer Casing (Fire-retardant plastic)",
+        "Steel Shafts & Copper Motors",
+        "Circuit Boards",
+        "Toner/Ink Cartridges"
+      ],
+      "safeHandling": "Remove cartridges carefully and seal them in a bag.",
+      "recyclingSteps": "1. Remove all ink/toner cartridges.\n2. Seal cartridges in a plastic bag.\n3. Recycle empty hardware shell.",
+      "source": "Legacy application behavior; safety review pending",
+      "reviewStatus": "legacy-unreviewed",
+      "aliases": [
+        "printer",
+        "inkjet",
+        "laser"
+      ]
+    }
+  ]
+}

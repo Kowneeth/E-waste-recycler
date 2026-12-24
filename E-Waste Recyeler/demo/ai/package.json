@@ -1,0 +1,14 @@
+{
+  "name": "smart-ewaste-ai-evaluation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "evaluate": "node evaluation/evaluate.js",
+    "calibrate": "node evaluation/calibrate.js",
+    "verify-model": "node evaluation/verify-model.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "4.22.0",
+    "sharp": "^0.35.6"
+  }
+}

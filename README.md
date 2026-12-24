@@ -9,6 +9,8 @@ This repository contains the existing Spring Boot application under
 - MySQL/TiDB is the current runtime database.
 - PostgreSQL migration is planned but not implemented.
 - Authentication is implemented with stateless JWTs.
+- Phase 3 model versioning and unknown-confidence rejection are implemented.
+- Phase 4 recycling catalog is implemented.
 - The existing TensorFlow.js model is retained.
 - Phase 1 stabilization is implemented.
 - Phase 2 authentication and backend refactoring is implemented on branch
@@ -46,6 +48,21 @@ The application does not automatically modify the database schema. Minimal
 MySQL migrations are applied by Flyway; the full PostgreSQL migration remains
 a later phase.
 
+## AI evaluation
+
+The retained TensorFlow.js model is frozen as `baseline-v1`. The repository
+contains hash verification and a reproducible evaluation script, but no
+training/evaluation dataset. No accuracy or calibration claim is made.
+
+```powershell
+Set-Location ".\E-Waste Recyeler\demo\ai"
+npm install
+npm run verify-model
+```
+
+Evaluation requires a real `dataset/dataset_manifest.json`. The script exits
+without a report if it is missing.
+
 ## Test and build
 
 ```powershell
@@ -72,6 +89,10 @@ endpoints. Logout is stateless; the client removes the token.
 The legacy `/api/waste` and `/api/history` paths remain for compatibility.
 The versioned `/api/v1/waste` and `/api/v1/history` paths return standardized
 responses and pagination.
+
+The waste catalog is loaded from `src/main/resources/waste/catalog.json`.
+Catalog entries preserve legacy behavior but are marked `legacy-unreviewed`
+until an authorized safety reviewer validates them.
 
 ## Docker
 

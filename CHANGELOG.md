@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Phase 3-4
+
+- Added frozen `baseline-v1` model registry and SHA-256 verification.
+- Added reproducible TensorFlow.js evaluation tooling and dataset template.
+- Added browser model-version and label verification.
+- Added unknown/uncertain rejection below the legacy-provisional threshold.
+- Added validated JSON waste catalog with explicit label aliases.
+- Added safe handling, source, and safety-review metadata.
+- Removed duplicated frontend waste classification and unverified impact
+  calculations.
+- Added catalog and API response tests.
+
 ### Phase 2
 
 - Added Spring Security and stateless JWT authentication.

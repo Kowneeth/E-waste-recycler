@@ -43,6 +43,23 @@ Limitations:
 - No brute-force throttling or account lockout is implemented.
 - No role-specific administrative endpoint exists yet.
 
+## Phase 3-4 status
+
+Implemented:
+
+- Model hashes and labels are verified by a reproducible script.
+- The browser rejects below-threshold predictions and does not save them.
+- The frontend uses API-provided catalog content instead of duplicated rules.
+- Catalog entries expose `reviewStatus` and `reviewRequired`.
+
+Blocked:
+
+- Safety-related catalog entries remain `legacy-unreviewed`.
+- Real model accuracy and calibration cannot be verified without a licensed
+  dataset.
+- Environmental impact figures are not shown because no verified methodology
+  exists.
+
 ## Required before production
 
 1. Rotate the exposed database credentials at the provider.

@@ -150,7 +150,9 @@ class AuthControllerIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Mobile Phone"))
-                .andExpect(jsonPath("$.isHazardous").value(true));
+                .andExpect(jsonPath("$.isHazardous").value(true))
+                .andExpect(jsonPath("$.safeHandling").isNotEmpty())
+                .andExpect(jsonPath("$.reviewRequired").value(true));
 
         mockMvc.perform(get("/api/history")
                         .header("Authorization", "Bearer " + token))

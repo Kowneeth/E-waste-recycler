@@ -26,11 +26,22 @@ No model accuracy or environmental impact claim has been verified.
 
 ## Current behavior
 
-The frontend asks the model for a prediction and currently rejects a top
-prediction at or below `0.85`. No unknown-class label or calibrated
-unknown-object policy is implemented.
+The frontend loads `model_version.json`, verifies that its labels match
+`metadata.json`, and uses a legacy-provisional confidence threshold of `0.85`.
+Top predictions below the threshold are displayed as `Unknown or uncertain`
+and cannot be saved. This is a safe rejection policy, but it is not calibrated
+against a held-out dataset.
 
 ## Evaluation status
+
+Available:
+
+- Frozen model registry with hashes.
+- Reproducible model hash verification.
+- Reproducible TensorFlow.js evaluation script.
+- Reproducible calibration report tooling.
+- Dataset manifest template.
+- Unknown-object rejection counters in the evaluation report.
 
 Not yet available:
 
@@ -42,12 +53,22 @@ Not yet available:
 - Unknown-object rejection evaluation.
 - Reproducible retraining script.
 
+## Verification performed
+
+- `npm run verify-model` verified all three baseline file hashes and label
+  agreement.
+- `npm run calibrate` is available but requires a real evaluation report.
+- A synthetic one-sample smoke test loaded the model and wrote a report.
+  It is not an accuracy evaluation and is not used as evidence.
+- `npm audit --audit-level=high` reported zero vulnerabilities.
+
 ## Limitations
 
 - The model's training dataset and source are not available in this repository.
 - No accuracy claim is made.
 - The model is not evidence that an object is safe to handle.
 - Recycling instructions are separate from model confidence.
+- The `0.85` threshold is legacy-provisional and not calibrated.
 
 ## Required before model replacement
 
