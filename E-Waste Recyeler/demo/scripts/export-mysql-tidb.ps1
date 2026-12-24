@@ -23,19 +23,25 @@ $env:MYSQL_PWD = $SourcePassword
 function Export-Table {
     param([string]$Table, [string]$Query)
     $outputPath = Join-Path $OutputDirectory "$Table.tsv"
-    & mysql `
-        --host=$SourceHost `
-        --port=$SourcePort `
-        --user=$SourceUser `
-        --database=$SourceDatabase `
-        --batch `
-        --raw `
-        --skip-column-names `
-        --execute=$Query |
-        Set-Content -LiteralPath $outputPath -Encoding utf8
+    $mysqlArguments = @(
+        "--host=$SourceHost"
+        "--port=$SourcePort"
+        "--user=$SourceUser"
+        "--database=$SourceDatabase"
+        "--batch"
+        "--raw"
+        "--skip-column-names"
+        "--execute=$Query"
+    )
+    $rows = & mysql @mysqlArguments
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to export $Table."
     }
+    [System.IO.File]::WriteAllLines(
+        $outputPath,
+        [string[]]$rows,
+        [System.Text.UTF8Encoding]::new($false)
+    )
     Get-FileHash -LiteralPath $outputPath -Algorithm SHA256
 }
 

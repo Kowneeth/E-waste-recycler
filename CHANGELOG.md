@@ -16,6 +16,8 @@
   entries, and token cleanup.
 - Corrected the MySQL authentication migration syntax and aligned refresh
   cookie lifetime with the configured server expiry.
+- Made the Maven image build path explicit and hardened Windows data exports
+  and PostgreSQL imports against UTF-8 BOMs.
 
 ### Phase 5-6
 

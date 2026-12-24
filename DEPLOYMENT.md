@@ -68,12 +68,13 @@ On 2026-12-24:
 - `.github/workflows/ci.yml` runs backend tests, frontend build/unit/E2E tests,
   builds the Compose services, waits for health, and checks a React route and
   the proxied API health endpoint.
-- Execute that workflow in GitHub and resolve any environment-specific
-  failures before calling Compose deployment verified.
+- GitHub Actions run 51618832060 passed the Compose build, startup, health
+  checks, and MySQL 8.4 migration validation.
 - The local Docker daemon did not respond during this work, so images and the
-  Compose startup were not verified locally.
+  Compose startup were not verified locally; CI provides the runtime check.
 - PostgreSQL V5 was applied successfully to an isolated local PostgreSQL 16.16
-  database. MySQL V3 still needs database-backed migration validation.
+  database. The MySQL migrations were applied against an ephemeral MySQL 8.4
+  instance in CI.
 - Provider-side credential rotation, production database cutover, external
   TLS, alerting, and production backup scheduling remain operator tasks.
 

@@ -23,6 +23,28 @@ if (-not (Test-Path $usersPath) -or -not (Test-Path $scansPath)) {
     throw "Expected users.tsv and scans.tsv in the input directory."
 }
 
+function Test-Utf8Bom {
+    param([string]$Path)
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $prefix = New-Object byte[] 3
+        $bytesRead = $stream.Read($prefix, 0, $prefix.Length)
+    }
+    finally {
+        $stream.Dispose()
+    }
+    return (($bytesRead -eq 3) -and
+        ($prefix[0] -eq 0xEF) -and
+        ($prefix[1] -eq 0xBB) -and
+        ($prefix[2] -eq 0xBF))
+}
+
+foreach ($tsvPath in @($usersPath, $scansPath)) {
+    if (Test-Utf8Bom -Path $tsvPath) {
+        throw "The input file '$tsvPath' has a UTF-8 BOM. Re-export it without a BOM."
+    }
+}
+
 $env:PGPASSWORD = $TargetPassword
 $sql = @"
 BEGIN;
@@ -64,7 +86,11 @@ COMMIT;
 "@
 
 $sqlPath = Join-Path $InputDirectory "import.sql"
-Set-Content -LiteralPath $sqlPath -Value $sql -Encoding utf8
+[System.IO.File]::WriteAllText(
+    $sqlPath,
+    $sql,
+    [System.Text.UTF8Encoding]::new($false)
+)
 & psql `
     --host=$TargetHost `
     --port=$TargetPort `

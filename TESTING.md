@@ -159,12 +159,10 @@ The React E2E scanner test now mocks the refresh endpoint instead of seeding a
 localStorage token, matching the in-memory access-token implementation.
 
 Compose syntax validation completed locally with `docker compose config
---quiet`. A full container build/start/health check remains pending because
-the local Docker daemon did not respond. Database-backed migration validation
-for MySQL V3 is pending. PostgreSQL V1-V5 were applied to an isolated local
-PostgreSQL 16.16 database and the application health endpoint returned `UP`.
-CI is configured to run the Compose PostgreSQL deployment and Flyway
-migrations on GitHub Actions.
+--quiet`. GitHub Actions run 51618832060 passed the container build, Compose
+startup/health checks, and MySQL 8.4 migration validation. PostgreSQL V1-V5
+were also applied to an isolated local PostgreSQL 16.16 database and the
+application health endpoint returned `UP`.
 
 Latest full verification: backend 21 passed; frontend build passed, 3 unit
 tests passed, and E2E reported 2 passed with 1 backend-gated test skipped.

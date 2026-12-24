@@ -1042,15 +1042,17 @@ The synthetic smoke test is not a model accuracy result.
   PostgreSQL 16.16 instance and the Spring health endpoint returned `UP`.
 - Registration and the five-failure account lockout were verified against
   that isolated PostgreSQL instance.
-- A local Compose image build could not be verified because the local Docker
-  daemon did not respond.
-- The GitHub Actions workflow has been added but has not yet run remotely.
+- GitHub Actions run 51618832060 passed backend/frontend/E2E checks, built and
+  health-checked the PostgreSQL Compose deployment, and verified MySQL 8.4
+  migrations.
+- The production Dockerfile now uses an explicit build directory, and the
+  PowerShell migration scripts write UTF-8 without a BOM and reject BOM-prefixed
+  import files.
 
 ### Remaining defects and blockers
 
-- Run the CI workflow to validate the images and Compose health flow in a
-  functioning Docker environment.
-- Validate the MySQL V3 migration against a disposable MySQL instance.
+- Validate the migration export/import scripts against an authorized
+  production-like MySQL/TiDB dataset before production cutover.
 - Production remains blocked on provider credential rotation, production
   database export/cutover approval, external TLS/proxy configuration, and
   authorized AI dataset and catalog safety review.

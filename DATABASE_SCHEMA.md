@@ -83,13 +83,16 @@ The `scans` table keeps a compatibility `timestamp` string and a typed
 
 PostgreSQL V1-V5 were applied to a disposable PostgreSQL 16.16 instance. The
 Spring application started healthy and account lockout was exercised against
-that database. MySQL V3 still requires runtime validation.
+that database. GitHub Actions run 51618832060 passed the PostgreSQL Compose
+health check and validated MySQL migrations against MySQL 8.4.
 
 ## Data migration validation
 
 The PowerShell scripts export MySQL/TiDB users and scans, stage them into
 PostgreSQL, and compare normalized SHA-256 content hashes. The import is
-non-destructive: it inserts with `ON CONFLICT DO NOTHING`.
+non-destructive: it inserts with `ON CONFLICT DO NOTHING`. TSV exports and the
+generated import script use UTF-8 without a BOM; imports reject BOM-prefixed
+TSV inputs before connecting to PostgreSQL.
 
 Backup and restore scripts use `pg_dump` and `pg_restore`.
 

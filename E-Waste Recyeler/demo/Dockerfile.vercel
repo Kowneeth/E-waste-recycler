@@ -1,10 +1,11 @@
 FROM maven:3.9.4-eclipse-temurin-17@sha256:e3f36fd6d0949541de3b6a32bb3de30331b2bdb6bac8ba365c4f8a5f0fcd3e59 AS build
+WORKDIR /workspace
 COPY . .
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine@sha256:2b4113ae80e31f103b284dd3bc3e008add670cf8555417b5b289fa1128f2f0a3
 RUN addgroup -S app && adduser -S app -G app
-COPY --chown=app:app --from=build /target/*.jar app.jar
+COPY --chown=app:app --from=build /workspace/target/*.jar app.jar
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
