@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS scans (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    item_name VARCHAR(255) NOT NULL,
+    category VARCHAR(255) NOT NULL,
+    timestamp VARCHAR(255) NOT NULL,
+    CONSTRAINT pk_scans PRIMARY KEY (id)
+);

@@ -101,7 +101,7 @@
         
         try {
             // Send data to your Spring Boot Microservice
-            const response = await fetch('http://localhost:8080/api/auth/login', {
+            const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -117,7 +117,7 @@
                 // Store the token (if using JWT) and redirect to the camera/dashboard page
                 localStorage.setItem('userToken', data.token);
                 setTimeout(() => {
-                    window.location.href = '/dashboard.html'; 
+                    window.location.href = '/';
                 }, 1500);
             } else {
                 statusMessage.style.color = "#d32f2f";

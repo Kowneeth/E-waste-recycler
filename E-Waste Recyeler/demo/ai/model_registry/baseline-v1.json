@@ -1,0 +1,24 @@
+{
+  "modelVersion": "baseline-v1",
+  "status": "frozen",
+  "modelPath": "../src/main/resources/static/model/model.json",
+  "metadataPath": "../src/main/resources/static/model/metadata.json",
+  "weightsPath": "../src/main/resources/static/model/weights.bin",
+  "labels": [
+    "mobile",
+    "keyboard",
+    "monitor",
+    "mouse",
+    "printer"
+  ],
+  "inputSize": 224,
+  "confidenceThreshold": 0.85,
+  "thresholdStatus": "legacy-provisional",
+  "sha256": {
+    "model.json": "919372FA0A9CF82200AD8B660EFB00F5ADE5A5B3C0A90D94C755B450DA9660DB",
+    "metadata.json": "A83110AE32C4CA76CFF3FECD34730557F73C1FB980A517AC69A5BF5D7DCF2837",
+    "weights.bin": "D9F8FA1E766F8F030EE996D7BDCEBDA541152D545577B34D4FE64B07649F061B"
+  },
+  "evaluationStatus": "not-evaluated",
+  "evaluationReport": null
+}

@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Test backend
+        working-directory: E-Waste Recyeler/demo
+        run: bash ./mvnw --batch-mode test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: E-Waste Recyeler/demo/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: E-Waste Recyeler/demo/frontend
+        run: npm ci
+
+      - name: Build and unit-test frontend
+        working-directory: E-Waste Recyeler/demo/frontend
+        run: |
+          npm run build
+          npm test
+
+      - name: Install Playwright browser
+        working-directory: E-Waste Recyeler/demo/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run frontend end-to-end tests
+        working-directory: E-Waste Recyeler/demo/frontend
+        run: npm run e2e
+
+      - name: Create ephemeral Compose credentials
+        run: |
+          DB_PASSWORD="$(openssl rand -hex 32)"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$DB_PASSWORD"
+          echo "::add-mask::$JWT_SECRET"
+          {
+            echo "POSTGRES_DB=ewaste_ci"
+            echo "DB_USERNAME=ewaste_ci"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "JWT_SECRET=$JWT_SECRET"
+            echo "COOKIE_SECURE=false"
+          } >> "$GITHUB_ENV"
+
+      - name: Start Compose deployment and verify health
+        id: compose-deploy
+        working-directory: E-Waste Recyeler/demo
+        run: |
+          docker compose up --build --detach --wait --wait-timeout 300
+          docker compose exec --no-TTY frontend wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'
+          docker compose exec --no-TTY frontend wget -q --spider http://127.0.0.1:8080/scanner
+
+      - name: Verify MySQL migrations
+        working-directory: E-Waste Recyeler/demo
+        run: |
+          MYSQL_PASSWORD="$(openssl rand -hex 32)"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$MYSQL_PASSWORD"
+          echo "::add-mask::$JWT_SECRET"
+          docker run --detach --name ewaste-mysql-check \
+            --publish 127.0.0.1:33307:3306 \
+            --env MYSQL_ROOT_PASSWORD="$MYSQL_PASSWORD" \
+            --env MYSQL_DATABASE=ewaste_ci \
+            mysql:8.4
+          for attempt in $(seq 1 60); do
+            if docker exec --env MYSQL_PWD="$MYSQL_PASSWORD" ewaste-mysql-check \
+              mysqladmin ping --host=127.0.0.1 --user=root --silent; then
+              break
+            fi
+            sleep 2
+          done
+          APP_IMAGE="$(docker compose images --quiet app | head -n 1)"
+          test -n "$APP_IMAGE"
+          docker run --detach --name ewaste-mysql-app --network host \
+            --env PORT=18082 \
+            --env DB_URL=jdbc:mysql://127.0.0.1:33307/ewaste_ci \
+            --env DB_USERNAME=root \
+            --env DB_PASSWORD="$MYSQL_PASSWORD" \
+            --env JWT_SECRET="$JWT_SECRET" \
+            "$APP_IMAGE"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18082/actuator/health | grep -q '"status":"UP"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ewaste-mysql-app
+          exit 1
+
+      - name: Stop Compose deployment
+        if: always() && steps.compose-deploy.outcome != 'skipped'
+        working-directory: E-Waste Recyeler/demo
+        run: |
+          docker rm --force ewaste-mysql-app ewaste-mysql-check 2>/dev/null || true
+          docker compose down --volumes

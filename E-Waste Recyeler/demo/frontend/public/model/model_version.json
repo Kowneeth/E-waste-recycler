@@ -1,0 +1,14 @@
+{
+  "modelVersion": "baseline-v1",
+  "labels": [
+    "mobile",
+    "keyboard",
+    "monitor",
+    "mouse",
+    "printer"
+  ],
+  "inputSize": 224,
+  "confidenceThreshold": 0.85,
+  "thresholdStatus": "legacy-provisional",
+  "unknownState": "Unknown or uncertain"
+}

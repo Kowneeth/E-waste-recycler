@@ -1,14 +1,31 @@
-const URL = "./model/"; 
-let model, webcam;
+const URL = "./model/";
+let model, webcam, modelConfig;
 let isWebcamOn = false;
 let currentPrediction = "";
 let myChart = null;
 let allHistoryData = []; 
 let lastPredictTime = 0; // The CPU Lag Fixer
 
+function authHeaders() {
+    const token = localStorage.getItem("userToken");
+    return token ? { "Authorization": `Bearer ${token}` } : {};
+}
+
 async function init() {
-    try { model = await tmImage.load(URL + "model.json", URL + "metadata.json"); } 
-    catch (e) { console.error("Error loading model", e); }
+    try {
+        const [versionResponse, metadataResponse] = await Promise.all([
+            fetch(URL + "model_version.json"),
+            fetch(URL + "metadata.json")
+        ]);
+        modelConfig = await versionResponse.json();
+        const metadata = await metadataResponse.json();
+        if (JSON.stringify(modelConfig.labels) !== JSON.stringify(metadata.labels)) {
+            throw new Error("Model labels do not match the version manifest.");
+        }
+        model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+    } catch (e) {
+        console.error("Error loading model", e);
+    }
 }
 
 function switchTab(tab) {
@@ -74,11 +91,14 @@ async function predict(imageSource) {
     const prediction = await model.predict(imageSource);
     let bestMatch = prediction.reduce((prev, current) => (prev.probability > current.probability) ? prev : current);
     
-    if (bestMatch.probability > 0.85) {
+    const threshold = modelConfig?.confidenceThreshold ?? 0.85;
+    if (bestMatch.probability >= threshold
+            && modelConfig?.labels.includes(bestMatch.className)) {
         document.getElementById("label").innerText = bestMatch.className;
         currentPrediction = bestMatch.className;
     } else {
-        document.getElementById("label").innerText = "Scanning...";
+        document.getElementById("label").innerText =
+            modelConfig?.unknownState ?? "Unknown or uncertain";
         currentPrediction = "";
     }
 }
@@ -89,7 +109,10 @@ async function saveToHistory() {
         return;
     }
     // Fetches data AND saves to your MySQL Database instantly
-    const response = await fetch(`/api/waste?item=${currentPrediction}&_=${Date.now()}`);
+    const response = await fetch(
+        `/api/waste?item=${encodeURIComponent(currentPrediction)}&_=${Date.now()}`,
+        { headers: authHeaders() });
+    if (!response.ok) throw new Error("Unable to save scan.");
     const data = await response.json();
     
     document.getElementById("result-box").classList.remove("hidden");
@@ -111,38 +134,19 @@ async function saveToHistory() {
 async function loadHistory() {
     switchTab('history');
     
-    const response = await fetch('/api/history?_=' + Date.now());
+    const response = await fetch('/api/history?_=' + Date.now(), {
+        headers: authHeaders()
+    });
+    if (!response.ok) throw new Error("Unable to load history.");
     allHistoryData = await response.json();
     
-    let gold = 0; let co2 = 0; let plastic = 0;
-
-    allHistoryData.forEach(r => {
-        let name = (r.itemName || r.item_name || "").toLowerCase(); 
-        if (name.includes("mobile") || name.includes("phone")) {
-            gold += 0.034; co2 += 15;
-        } else if (name.includes("mouse")) {
-            plastic += 0.12; co2 += 2;
-        } else if (name.includes("keyboard")) {
-            plastic += 0.6; co2 += 5;
-        } else if (name.includes("monitor") || name.includes("screen") || name.includes("display")) {
-            plastic += 2.5; co2 += 35; gold += 0.01; 
-        } else if (name.includes("printer") || name.includes("inkjet") || name.includes("laser")) {
-            plastic += 3.2; co2 += 25;
-        }
-    });
-
     if (document.getElementById("impact-gold")) {
-        document.getElementById("impact-gold").innerText = gold.toFixed(3) + " g";
-        document.getElementById("impact-co2").innerText = co2.toFixed(1) + " kg";
-        document.getElementById("impact-plastic").innerText = plastic.toFixed(1) + " kg";
-
-        let goldPct = Math.min((gold / 1.0) * 100, 100);       
-        let co2Pct = Math.min((co2 / 100.0) * 100, 100);       
-        let plasticPct = Math.min((plastic / 20.0) * 100, 100); 
-
-        document.getElementById("bar-gold").style.width = goldPct + "%";
-        document.getElementById("bar-co2").style.width = co2Pct + "%";
-        document.getElementById("bar-plastic").style.width = plasticPct + "%";
+        document.getElementById("impact-gold").innerText = "Not available";
+        document.getElementById("impact-co2").innerText = "Not available";
+        document.getElementById("impact-plastic").innerText = "Not available";
+        document.getElementById("bar-gold").style.width = "0%";
+        document.getElementById("bar-co2").style.width = "0%";
+        document.getElementById("bar-plastic").style.width = "0%";
 
         // --- LEVEL CALCULATION LOGIC ---
         const totalScans = allHistoryData.length;

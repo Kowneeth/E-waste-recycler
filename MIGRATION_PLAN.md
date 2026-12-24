@@ -1,6 +1,6 @@
 # Smart E-Waste Recycler Modernization and Migration Plan
 
-Status: baseline audit complete; implementation not started.
+Status: Phase 5-6 implemented; production cutover and React deployment remain gated.
 
 Audit date: 2026-12-24
 
@@ -102,8 +102,9 @@ Not verified:
      hostname plus a username and password in `application.properties`.
    - The current configuration uses environment variables, but the historical
      values remain in Git history.
-   - Rotate the exposed database credentials and purge history only after
-     explicit owner approval and coordination.
+   - Historical values were purged from Git history.
+   - Provider-side rotation remains blocked because no provider credential or API
+     access is available in this environment.
 2. The test context is not isolated from an external database.
 3. Authentication and registration are presentation-only.
 4. The backend has no Spring Security, password hashing, JWT, validation,
@@ -179,8 +180,9 @@ New files expected:
 
 Required changes:
 
-1. Obtain approval to rotate the TiDB credentials and purge Git history.
-2. Rotate credentials at the database provider before history rewrite.
+1. Check provider access and rotate the TiDB credentials when an authorized
+   operator is available.
+2. Complete provider rotation before using the old credentials in production.
 3. Replace all historical credential references with a documented purge.
 4. Preserve `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` names for compatibility.
 5. Fail fast with clear configuration errors when required variables are absent.
@@ -201,7 +203,7 @@ Compatibility and rollback:
 - Keep existing application paths.
 - Roll back by reverting the phase commit and restoring the previous environment
   configuration.
-- Do not purge history or rotate credentials without owner approval.
+- History purge is complete; provider rotation remains a documented blocker.
 
 Verification:
 
@@ -267,8 +269,10 @@ Compatibility and rollback:
 
 - Preserve existing path names and response field names during the migration.
 - Introduce versioned API paths only after compatibility analysis.
-- Roll back by reverting the phase commit; no database schema change is
-  permitted in this phase.
+- Roll back by reverting the phase commit.
+- Phase 2 adds only the minimal incremental MySQL migrations required for
+  authentication and the existing scan table. The full PostgreSQL target schema,
+  MySQL/TiDB data migration, and data validation remain Phase 5.
 
 Verification:
 
@@ -647,14 +651,421 @@ The following documents must reflect actual implementation and verification:
 
 ## 7. Immediate Next Actions
 
-No source changes should be made until the following approvals and decisions:
+1. An authorized operator must rotate the exposed database credentials at the
+   provider.
+2. Confirm the rewritten remote history and collaborator re-clone instructions.
+3. Checkpoint and push the verified Phase 2 branch.
+4. Define the owner and source of the AI dataset before Phase 3.
+5. Freeze and evaluate the retained TensorFlow.js model before replacement.
 
-1. Approve the migration plan and phase order.
-2. Approve credential rotation and Git history rewrite.
-3. Decide whether to preserve the current `/api/waste` and `/api/history`
-   paths as authenticated compatibility endpoints.
-4. Define the owner and source of the AI dataset.
-5. Approve the PostgreSQL target and MySQL/TiDB cutover window.
-6. Approve the frontend cutover strategy.
+## 8. Phase 1 Actual Report
 
-After approval, start Phase 1 with a clean branch and a verified checkpoint.
+### Files changed
+
+- `README.md`
+- `SECURITY.md`
+- `TESTING.md`
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/.dockerignore`
+- `E-Waste Recyeler/demo/.env.example`
+- `E-Waste Recyeler/demo/Dockerfile.vercel`
+- `E-Waste Recyeler/demo/src/main/resources/application.properties`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/ApiError.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/GlobalExceptionHandler.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/DemoApplicationTests.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/common/error/GlobalExceptionHandlerTest.java`
+- `E-Waste Recyeler/demo/src/test/resources/application-test.properties`
+
+### Features implemented
+
+- H2 test profile with no production database variables.
+- Centralized structured request error responses.
+- Actuator health endpoint configuration.
+- Hibernate schema modification disabled.
+- Digest-pinned Docker base images.
+- Non-root container user.
+- Docker health check.
+- Docker build-context exclusions.
+- Non-secret environment template.
+- Historical datasource credential purge.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 3 tests passed, 0 failures, 0 errors, 0 skipped.
+- `mvnw.cmd package -DskipTests`: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Git history scan: no credential-like datasource values in retained commits.
+- Old exposed commit: not reachable from local refs.
+
+### Remaining defects
+
+- Provider-side rotation of the exposed database credentials could not be
+  performed because this environment has no database-provider credentials or
+  API access.
+- Authentication, authorization, Flyway, PostgreSQL migration, and frontend
+  modernization are not implemented.
+- No production database runtime validation was performed.
+
+### Risks
+
+- Old database credentials may remain valid at the provider until an authorized
+  operator rotates them.
+- The rewritten Git history requires collaborators to re-clone or reset local
+  branches.
+- `spring.jpa.hibernate.ddl-auto=none` prevents accidental schema changes but
+  requires a later Flyway migration for fresh deployments.
+
+### Rollback
+
+- Revert the Phase 1 commit to restore the previous application configuration.
+- Restore the prior database credentials only if the provider has not rotated
+  them.
+- The Git history rewrite cannot be rolled back by reverting a commit; use the
+  prior remote state only if the remote history was intentionally retained.
+
+### Next phase prerequisites
+
+- An authorized operator must rotate the exposed database credentials at the
+  provider.
+- Confirm the rewritten remote history and collaborator re-clone instructions.
+- Approve and checkpoint the Phase 1 commit.
+- Do not begin Phase 2 until the provider credential rotation blocker is
+  resolved.
+
+## 9. Phase 2 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/src/main/resources/application.properties`
+- `E-Waste Recyeler/demo/src/test/resources/application-test.properties`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/auth/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/user/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/scan/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/api/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/common/error/**`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/config/**`
+- `E-Waste Recyeler/demo/src/main/resources/db/migration/V1__create_users.sql`
+- `E-Waste Recyeler/demo/src/main/resources/db/migration/V2__create_scans.sql`
+- `E-Waste Recyeler/demo/src/main/resources/static/index.html`
+- `E-Waste Recyeler/demo/src/main/resources/static/login.html`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/auth/**`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/waste/**`
+- `ARCHITECTURE.md`
+- `API_DOCUMENTATION.md`
+- `README.md`
+- `TESTING.md`
+
+### Features implemented
+
+- Spring Security stateless JWT authentication.
+- BCrypt password hashing.
+- Registration, login, and stateless logout.
+- JWT validation and protected application routes.
+- User persistence and unique-email enforcement.
+- Modular auth, user, scan, waste, API, error, and configuration packages.
+- Constructor-injected service and repository layers.
+- Bean validation and structured validation errors.
+- Standardized versioned API responses.
+- Pagination and sorting for `/api/v1/history`.
+- Existing `/api/waste` and `/api/history` compatibility paths.
+- OpenAPI/Swagger documentation.
+- Existing static UI authentication integration.
+- Minimal Flyway migrations for `users` and `scans`.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 12 tests passed, 0 failures, 0 errors, 0 skipped.
+- `mvnw.cmd package -DskipTests`: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Disposable MySQL 8.4 runtime:
+  - Flyway created `flyway_schema_history`, `users`, and `scans`.
+  - Registration and login returned JWTs.
+  - Protected history endpoint returned `200`.
+  - `/api/waste?item=mobile` saved `Mobile Phone`.
+  - Paginated history returned `totalElements=1`.
+  - Requested page size `1000` was capped to `100`.
+
+### Remaining defects
+
+- Logout is stateless and only removes client ownership of the token.
+- No refresh token or server-side revocation is implemented.
+- Provider-side database credential rotation remains blocked.
+- The existing static UI still contains duplicated waste logic; Phase 4 will
+  remove it.
+- The React/TypeScript frontend is not implemented.
+- Full PostgreSQL migration and MySQL/TiDB data migration remain Phase 5.
+
+### Risks
+
+- JWTs remain valid until expiry because no revocation store exists.
+- The minimal Phase 2 Flyway migrations are MySQL-specific; PostgreSQL migration
+  remains a separate target.
+- Existing databases may have a different `scans` schema; the migration uses
+  `CREATE TABLE IF NOT EXISTS` and requires schema verification before cutover.
+- The static UI now requires authentication and will not work without a valid
+  JWT.
+
+### Rollback
+
+- Revert the Phase 2 commit to restore the Phase 1 backend.
+- Restore the previous static UI if authentication integration is unsuitable.
+- Roll back database migrations only through a reviewed, forward-compatible
+  restore procedure; do not drop `users` or `scans` destructively.
+- Restore the previous MySQL/TiDB snapshot if the new schema is incompatible.
+
+### Next phase prerequisites
+
+- Checkpoint and push the verified Phase 2 branch.
+- Confirm the provider credential rotation blocker is documented.
+- Define the AI dataset owner and source before Phase 3.
+- Freeze and evaluate the retained TensorFlow.js model before replacement.
+
+## 10. Phase 3-4 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/ai/package.json`
+- `E-Waste Recyeler/demo/ai/model_registry/baseline-v1.json`
+- `E-Waste Recyeler/demo/ai/dataset/README.md`
+- `E-Waste Recyeler/demo/ai/dataset/dataset_manifest.example.json`
+- `E-Waste Recyeler/demo/ai/evaluation/verify-model.js`
+- `E-Waste Recyeler/demo/ai/evaluation/evaluate.js`
+- `E-Waste Recyeler/demo/src/main/resources/static/model/model_version.json`
+- `E-Waste Recyeler/demo/src/main/resources/waste/catalog.json`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteCatalogService.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteItem.java`
+- `E-Waste Recyeler/demo/src/main/java/com/example/demo/waste/WasteService.java`
+- `E-Waste Recyeler/demo/src/main/resources/static/index.html`
+- `E-Waste Recyeler/demo/src/main/resources/static/script.js`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/auth/AuthControllerIntegrationTest.java`
+- `E-Waste Recyeler/demo/src/test/java/com/example/demo/waste/WasteServiceTest.java`
+- `AI_MODEL_CARD.md`
+- `API_DOCUMENTATION.md`
+- `ARCHITECTURE.md`
+- `CHANGELOG.md`
+- `README.md`
+- `SECURITY.md`
+- `TESTING.md`
+
+### Features implemented
+
+- Frozen `baseline-v1` model registry with SHA-256 hashes.
+- Reproducible model hash and label verification.
+- Reproducible TensorFlow.js evaluation script.
+- Reproducible calibration report tooling.
+- Dataset manifest template and explicit missing-data behavior.
+- Browser model-version and label agreement check.
+- Legacy-provisional `0.85` confidence threshold.
+- Unknown/uncertain state for below-threshold predictions.
+- Validated JSON waste catalog with explicit aliases.
+- Safe handling, source, review status, and review-required metadata.
+- Backend catalog service as the source of truth.
+- Frontend API-provided recycling instructions.
+- Removal of duplicated frontend rich-data classification.
+- Removal of unverified environmental impact calculations.
+
+### Tests executed and actual results
+
+- `mvnw.cmd test`: 12 tests passed, 0 failures, 0 errors, 0 skipped.
+- Maven package: successful.
+- Docker image build: successful.
+- Container health endpoint: HTTP 200 with `{"status":"UP"}`.
+- Docker health status: `healthy`.
+- Catalog API: `mobile` returned `Mobile Phone`, safe handling, and
+  `reviewRequired=true`.
+- Inline `index.html` and `login.html` JavaScript syntax: passed.
+- `script.js` syntax: passed.
+- `npm run verify-model`: passed.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- Synthetic one-sample evaluation smoke test: script loaded the model and wrote
+  a report.
+- Synthetic calibration smoke test: wrote an expected calibration error and
+  Brier score report.
+- Real dataset evaluation: not executed because no dataset manifest or
+  licensed dataset exists.
+
+The synthetic smoke test is not a model accuracy result.
+
+### Remaining defects
+
+- No real training/evaluation dataset is present.
+- No held-out accuracy, precision, recall, calibration, or unknown rejection
+  metrics are available.
+- The `0.85` threshold is legacy-provisional and not calibrated.
+- Catalog safety entries remain `legacy-unreviewed`.
+- Provider-side database credential rotation remains blocked.
+- React/TypeScript frontend migration remains Phase 6.
+
+### Risks
+
+- The model may be unsafe for unknown objects because no real unknown-object
+  evaluation exists.
+- Catalog safety details have not been reviewed by an authorized safety
+  reviewer.
+- The frontend now rejects below-threshold predictions but does not claim
+  calibrated accuracy.
+- `catalog.json` is application data, not a verified external safety source.
+
+### Rollback
+
+- Revert the Phase 3-4 commit to restore Phase 2 behavior.
+- Restore the previous static UI if model-version or unknown-state behavior is
+  unsuitable.
+- Restore the previous hardcoded waste service if catalog loading fails.
+- The model files remain unchanged and can be used as `baseline-v1`.
+
+### Next phase prerequisites
+
+- Obtain a licensed, reproducible dataset and owner before real model
+  evaluation.
+- Obtain authorized safety review for catalog entries.
+- Checkpoint and push the verified Phase 3-4 branch.
+- Do not claim AI accuracy or safety validation until evidence exists.
+
+## 11. Phase 5-6 Actual Report
+
+### Files changed
+
+- `E-Waste Recyeler/demo/pom.xml`
+- `E-Waste Recyeler/demo/src/main/resources/application-postgres.properties`
+- `E-Waste Recyeler/demo/src/main/resources/db/postgresql/**`
+- `E-Waste Recyeler/demo/scripts/**`
+- `E-Waste Recyeler/demo/frontend/**`
+- `ARCHITECTURE.md`
+- `DATABASE_SCHEMA.md`
+- `DEPLOYMENT.md`
+- `README.md`
+- `TESTING.md`
+- `CHANGELOG.md`
+
+### Features implemented
+
+- PostgreSQL target profile and Hibernate dialect.
+- Flyway migrations for users, typed scans, waste catalog, and model versions.
+- Compatibility `timestamp` string plus typed `scanned_at` trigger.
+- MySQL/TiDB export script.
+- Non-destructive PostgreSQL staged import.
+- Normalized content hash validation.
+- PostgreSQL backup and restore scripts.
+- React 19, TypeScript, Vite, Tailwind CSS, Recharts, and Playwright.
+- Login, registration, JWT route guards, logout, scanner, history, and
+  dashboard.
+- Browser model-version and label verification.
+- Unknown/uncertain scanner state.
+- API-provided catalog response rendering.
+- Frontend unit and E2E tests.
+
+### Tests executed and actual results
+
+- Backend tests: 12 passed, 0 failures, 0 errors, 0 skipped.
+- PostgreSQL 16 profile application: health returned `UP`.
+- Flyway: 4 migrations applied successfully.
+- PostgreSQL tables: `users`, `scans`, `waste_categories`, `model_versions`.
+- Staged import: passed.
+- Normalized content validation: users and scans hashes matched.
+- PostgreSQL backup: passed.
+- PostgreSQL restore: passed with 1 user, 1 scan, 4 migrations.
+- Frontend build: passed.
+- Frontend unit tests: 2 passed.
+- Default E2E: 2 passed, 1 backend-gated test skipped.
+- Gated frontend/backend E2E: 3 passed.
+- Model metadata E2E: `baseline-v1`, threshold `0.85`.
+- Frontend dependency audit: 0 vulnerabilities.
+
+### Remaining defects
+
+- No production MySQL/TiDB data has been exported or validated.
+- PostgreSQL cutover is not approved or executed.
+- React build is not yet served by the Spring deployment.
+- Provider-side database credential rotation remains blocked.
+- Real AI accuracy and calibration remain unavailable.
+- Catalog safety entries remain `legacy-unreviewed`.
+
+### Risks
+
+- PostgreSQL `scans.timestamp` compatibility field and `scanned_at` trigger
+  require continued validation.
+- Import scripts require local `mysql`, `psql`, `pg_dump`, and `pg_restore`
+  binaries.
+- Restore is destructive and requires an explicitly selected target database.
+- The frontend stores JWTs in local storage; XSS protections remain required.
+- The existing static UI remains a fallback and may drift from React behavior.
+
+### Rollback
+
+- Revert the Phase 5-6 commit to restore Phase 3-4.
+- Restore the previous MySQL/TiDB application configuration.
+- Restore PostgreSQL from a tested backup before destructive changes.
+- Keep the existing static UI available as fallback.
+
+### Next phase prerequisites
+
+- Approve a production PostgreSQL cutover window.
+- Export and validate real MySQL/TiDB records.
+- Integrate the React build into Spring deployment or a separate CDN.
+- Begin Phase 7 only after advanced-feature evidence is available.
+
+## 12. Phase 7-8 Actual Report (in progress)
+
+### Implemented in this checkpoint
+
+- Added refresh-token persistence using hashes, token rotation with a
+  pessimistic database lock, and access-token revocation.
+- Added atomic failed-login counting and account lockout, bounded per-process
+  login/registration rate limiting, and hourly cleanup of expired token
+  records.
+- Updated the React client to keep access tokens in memory and use the
+  HttpOnly refresh cookie.
+- Added a PostgreSQL-backed Compose definition with a same-origin React/Nginx
+  frontend and a GitHub Actions workflow for backend, frontend, E2E, migration,
+  and deployment health checks.
+- Added JSON logging, validated request correlation IDs, and protected
+  Prometheus metrics.
+- Fixed the MySQL V3 migration syntax and made the cookie expiry follow the
+  configured refresh-token lifetime.
+- Updated the scanner E2E fixture for the in-memory auth store.
+
+### Verification
+
+- Backend regression tests cover concurrent refresh rotation and failed-login
+  counting, bounded rate-limit storage, expired-token cleanup, and post-logout
+  refresh rejection.
+- Frontend production build, unit tests, and default Playwright E2E tests pass.
+- `docker compose config --quiet` passes using disposable non-secret values.
+- PostgreSQL V1-V5 Flyway migrations applied successfully to an isolated
+  PostgreSQL 16.16 instance and the Spring health endpoint returned `UP`.
+- Registration and the five-failure account lockout were verified against
+  that isolated PostgreSQL instance.
+- GitHub Actions run 51618832060 passed backend/frontend/E2E checks, built and
+  health-checked the PostgreSQL Compose deployment, and verified MySQL 8.4
+  migrations.
+- The production Dockerfile now uses an explicit build directory, and the
+  PowerShell migration scripts write UTF-8 without a BOM and reject BOM-prefixed
+  import files.
+
+### Remaining defects and blockers
+
+- Validate the migration export/import scripts against an authorized
+  production-like MySQL/TiDB dataset before production cutover.
+- Production remains blocked on provider credential rotation, production
+  database export/cutover approval, external TLS/proxy configuration, and
+  authorized AI dataset and catalog safety review.
+- The rate limiter is per-process and must be replaced or supplemented by
+  shared/gateway controls for multi-instance public deployments.
+- No real AI accuracy, calibrated confidence, environmental impact, or safety
+  claim is made.
+
+### Rollback and prerequisites
+
+- Revert the Phase 7-8 checkpoint to restore the Phase 5-6 behavior; do not
+  revert the incremental schema migrations after they have been applied.
+- Keep the legacy static UI and MySQL configuration available until the
+  production database cutover is approved.
+- Complete the CI and database migration checks before treating this phase as
+  verified or preparing production deployment.

@@ -1,0 +1,29 @@
+{
+  "manifestVersion": "1",
+  "datasetVersion": "replace-with-immutable-dataset-version",
+  "source": "replace-with-source-and-license",
+  "license": "replace-with-license",
+  "modelVersion": "baseline-v1",
+  "labels": [
+    "mobile",
+    "keyboard",
+    "monitor",
+    "mouse",
+    "printer"
+  ],
+  "preprocessing": {
+    "inputSize": 224,
+    "colorOrder": "RGB",
+    "resize": "cover",
+    "normalization": "tfjs-teachable-machine"
+  },
+  "samples": [
+    {
+      "path": "replace-with-relative-image-path",
+      "sha256": "replace-with-sha256",
+      "label": "mobile",
+      "split": "test",
+      "unknown": false
+    }
+  ]
+}
