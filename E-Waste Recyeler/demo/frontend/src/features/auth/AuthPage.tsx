@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login, register, TOKEN_KEY } from '../../services/api'
+import { login, register } from '../../services/api'
 
 export function AuthPage() {
   const navigate = useNavigate()
@@ -16,10 +16,11 @@ export function AuthPage() {
     const email = String(form.get('email'))
     const password = String(form.get('password'))
     try {
-      const response = mode === 'login'
-        ? await login(email, password)
-        : await register(String(form.get('fullName')), email, password)
-      localStorage.setItem(TOKEN_KEY, response.token)
+      if (mode === 'login') {
+        await login(email, password)
+      } else {
+        await register(String(form.get('fullName')), email, password)
+      }
       navigate('/', { replace: true })
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Authentication failed.')

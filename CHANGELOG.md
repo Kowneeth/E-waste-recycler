@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Phase 7-8 hardening and deployment
+
+- Added hashed rotating refresh tokens, access-token revocation, account
+  lockout with atomic failure counting, bounded authentication rate limiting,
+  and expired-token cleanup.
+- Moved React access tokens to memory and refresh sessions to HttpOnly cookies.
+- Added PostgreSQL-backed Docker Compose deployment with a same-origin Nginx
+  frontend and CI tests/health checks.
+- Added JSON logging, validated request correlation IDs, and protected
+  Prometheus metrics.
+- Added regression coverage for concurrent refresh reuse, bounded limiter
+  entries, and token cleanup.
+- Corrected the MySQL authentication migration syntax and aligned refresh
+  cookie lifetime with the configured server expiry.
+
 ### Phase 5-6
 
 - Added PostgreSQL target profile and Flyway migrations.

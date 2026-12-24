@@ -131,6 +131,10 @@ Current tests cover:
 - Structured 400 response for a missing request parameter.
 - Registration, login, duplicate email, invalid credentials, invalid tokens,
   protected route denial, logout denial, and request validation.
+- Refresh rotation and reuse denial, logout revocation, concurrent token
+  rotation, account lockout and atomic failure counting, token cleanup, and
+  bounded rate limiting.
+- Request correlation ID validation and authenticated-only Prometheus access.
 - JWT-protected compatible and versioned endpoints.
 - Compatible `/api/waste` and `/api/history` behavior.
 - Supported waste classifications and unknown-item behavior.
@@ -138,9 +142,29 @@ Current tests cover:
 
 Not yet covered:
 
-- Refresh-token revocation.
 - Automated database rollback.
 - Backend-gated frontend registration flow.
 - AI evaluation and unknown-object rejection.
 - Real held-out AI accuracy and calibration.
 - Security scanning and load testing.
+
+## Phase 7-8 verification
+
+The authentication-hardening changes add coverage for refresh-token rotation
+and reuse rejection, access-token revocation, concurrent refresh attempts,
+account lockout, login throttling, bounded rate-limit storage, and expired
+token cleanup.
+
+The React E2E scanner test now mocks the refresh endpoint instead of seeding a
+localStorage token, matching the in-memory access-token implementation.
+
+Compose syntax validation completed locally with `docker compose config
+--quiet`. A full container build/start/health check remains pending because
+the local Docker daemon did not respond. Database-backed migration validation
+for MySQL V3 is pending. PostgreSQL V1-V5 were applied to an isolated local
+PostgreSQL 16.16 database and the application health endpoint returned `UP`.
+CI is configured to run the Compose PostgreSQL deployment and Flyway
+migrations on GitHub Actions.
+
+Latest full verification: backend 21 passed; frontend build passed, 3 unit
+tests passed, and E2E reported 2 passed with 1 backend-gated test skipped.

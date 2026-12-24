@@ -8,7 +8,10 @@ at `/swagger-ui/index.html`.
 JWT authentication uses `Authorization: Bearer <token>`.
 
 The JWT secret is provided by `JWT_SECRET` and must be at least 32 bytes.
-Tokens expire after `JWT_EXPIRATION_SECONDS` seconds.
+Access tokens expire after `JWT_EXPIRATION_SECONDS` seconds. Registration and
+login also set a rotating `refresh_token` cookie with `HttpOnly`,
+`SameSite=Strict`, and the `/api/auth` path. Its lifetime follows
+`REFRESH_EXPIRATION_SECONDS`.
 
 ### Register
 
@@ -24,7 +27,7 @@ Request:
 }
 ```
 
-Response: `201 Created`
+Response: `201 Created`, with the refresh cookie set in the response headers.
 
 ```json
 {
@@ -47,14 +50,31 @@ Request:
 }
 ```
 
-Response: `200 OK` with the same response shape as registration.
+Response: `200 OK` with the same response shape as registration and a refresh
+cookie.
+
+### Refresh
+
+`POST /api/auth/refresh`
+
+Requires the `refresh_token` cookie. Returns a new access token and rotates the
+refresh cookie. A previously used refresh token is rejected with `401
+Unauthorized`.
 
 ### Logout
 
 `POST /api/auth/logout`
 
-Requires authentication. Returns `204 No Content`. Logout is stateless; clients
-must discard the token.
+Requires authentication. Returns `204 No Content`, revokes the access token,
+revokes the refresh session, and clears the refresh cookie. The React client
+discards its in-memory access token whether the request succeeds or fails.
+
+### Authentication protections
+
+- Failed logins are tracked atomically and can temporarily lock an account.
+- Login and registration requests are rate limited. Excess requests return
+  `429 Too Many Requests`.
+- A locked account returns `423 Locked`.
 
 ## Waste classification
 

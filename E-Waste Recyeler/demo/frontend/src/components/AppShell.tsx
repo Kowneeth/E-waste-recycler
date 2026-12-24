@@ -1,15 +1,17 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { logout, TOKEN_KEY } from '../services/api'
+import { logout } from '../services/api'
 
 export function AppShell() {
   const navigate = useNavigate()
+  const [logoutError, setLogoutError] = useState<string | null>(null)
 
   async function handleLogout() {
     try {
       await logout()
-    } finally {
-      localStorage.removeItem(TOKEN_KEY)
       navigate('/login', { replace: true })
+    } catch {
+      setLogoutError('Could not end the server session. Check your connection and try again.')
     }
   }
 
@@ -37,6 +39,11 @@ export function AppShell() {
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
+        {logoutError && (
+          <p className="mb-4 text-red-700" role="alert">
+            {logoutError}
+          </p>
+        )}
         <Outlet />
       </main>
     </div>

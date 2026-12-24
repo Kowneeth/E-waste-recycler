@@ -35,7 +35,15 @@ Creates `scans` if it does not exist:
 - `timestamp`: `VARCHAR(255)`, not null.
 
 The current JPA entity uses a timestamp string to preserve existing API
-behavior. Phase 5 will replace this with a typed timestamp and target schema.
+behavior. PostgreSQL adds a typed timestamp while preserving the string field.
+
+### V3: authentication security
+
+- Adds failed-login count, temporary lock expiry, and last failed-login time
+  to `users`.
+- Creates `refresh_tokens` with hashed token values, expiry, revocation, and
+  rotation linkage.
+- Creates `revoked_tokens` for access-token identifiers and their expiry.
 
 ## Flyway state
 
@@ -65,9 +73,17 @@ Flyway migrations under `db/postgresql` create:
   status, and catalog version.
 - `model_versions`: model version, labels, input size, threshold status,
   model status, and SHA-256 JSON.
+- `refresh_tokens`: hashed opaque refresh tokens, owner, expiry, revocation,
+  and rotation linkage.
+- `revoked_tokens`: revoked JWT identifiers and expiry.
+- V5 adds failed-login/lockout fields to `users`.
 
 The `scans` table keeps a compatibility `timestamp` string and a typed
 `scanned_at` value synchronized by a PostgreSQL trigger.
+
+PostgreSQL V1-V5 were applied to a disposable PostgreSQL 16.16 instance. The
+Spring application started healthy and account lockout was exercised against
+that database. MySQL V3 still requires runtime validation.
 
 ## Data migration validation
 

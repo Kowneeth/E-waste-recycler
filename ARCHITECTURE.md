@@ -5,17 +5,23 @@
 - Java 17.
 - Spring Boot 4.0.2.
 - Spring MVC REST APIs.
-- Spring Security with stateless JWT authentication.
+- Spring Security with short-lived JWT access tokens and rotating refresh
+  sessions.
 - Spring Data JPA and Hibernate.
 - MySQL/TiDB for the current runtime database.
 - Flyway for incremental MySQL schema migrations.
 - TensorFlow.js model assets served by the existing static application.
 - Spring Boot Actuator health endpoint.
+- Prometheus metrics and structured JSON logs with request correlation IDs.
 - OpenAPI/Swagger UI.
 
 ## Backend packages
 
-- `com.example.demo.auth`: registration, login, logout, JWT, and security.
+- `com.example.demo.auth`: registration, login, refresh, logout, JWT, and
+  security.
+- `com.example.demo.auth.refresh`: hashed refresh sessions, access-token
+  revocation, and expired-token cleanup.
+- `com.example.demo.common.logging`: validated request correlation IDs.
 - `com.example.demo.user`: persisted user entity, repository, and user details.
 - `com.example.demo.scan`: scan entity, repository, service, and response DTO.
 - `com.example.demo.waste`: waste classification, response, and REST controller.
@@ -36,14 +42,15 @@ come from one source of truth. Catalog entries are marked
 ## Authentication flow
 
 1. Registration normalizes the email, hashes the password with BCrypt, persists
-   the user, and returns a JWT.
-2. Login authenticates through Spring Security and returns a JWT.
-3. The JWT filter reads `Authorization: Bearer <token>`.
-4. The filter validates the token and loads the user from the database.
-5. Protected API routes use the resulting Spring Security authentication.
-6. Logout is stateless; the client discards the token.
-
-No refresh token or server-side token revocation is implemented.
+   the user, and issues a JWT plus an opaque refresh cookie.
+2. Login authenticates through Spring Security, atomically tracks failures,
+   and issues the same session pair.
+3. The React client keeps the access token in memory and sends the refresh
+   cookie only to the same-origin API.
+4. The JWT filter validates the bearer token, rejects revoked token IDs, and
+   loads the user from the database.
+5. Refresh rotates tokens under a database write lock; logout revokes both
+   credentials and clears the cookie.
 
 ## Waste and scan flow
 
@@ -73,16 +80,21 @@ Current runtime:
 
 `spring.jpa.hibernate.ddl-auto=none`. Flyway owns schema changes.
 
-Phase 2 adds minimal incremental MySQL migrations for `users` and `scans`.
-The full PostgreSQL target schema and MySQL/TiDB data migration remain Phase 5.
+Incremental MySQL migrations add core data and authentication security.
+PostgreSQL has V1-V5 migrations; production data export and cutover remain
+unapproved.
 
 ## Security boundaries
 
 - Registration and login are public.
 - Logout and application APIs require authentication.
-- Static assets, health, info, and OpenAPI routes are public.
+- Static assets, health, info, and OpenAPI routes are public. Prometheus
+  metrics require authentication.
 - Passwords are hashed with BCrypt.
 - JWTs are signed with `JWT_SECRET`.
+- Refresh-token hashes and revoked access-token IDs are stored in the database.
+- The in-process limiter is bounded but must be supplemented by shared/gateway
+  controls for multi-instance deployments.
 - Request validation and centralized error handling are enabled.
 - No password, token, or database credential is stored in source.
 
@@ -90,6 +102,7 @@ The full PostgreSQL target schema and MySQL/TiDB data migration remain Phase 5.
 
 - `/actuator/health`
 - `/actuator/info`
+- `/actuator/prometheus` (authenticated)
 - `/v3/api-docs`
 - `/swagger-ui/index.html`
 
@@ -106,8 +119,11 @@ compatibility string and are synchronized to `scanned_at`.
 ## React frontend
 
 The `frontend` package is a separate React 19/TypeScript/Vite application.
-It uses Tailwind CSS, Recharts, React Router, Vitest, and Playwright.
+It uses Tailwind CSS, Recharts, React Router, Vitest, and Playwright. Compose
+serves its production build through an unprivileged Nginx container.
 
-Vite proxies `/api` to Spring. The frontend stores JWTs in local storage,
-guards protected routes, loads the retained model metadata, rejects uncertain
-predictions, and renders API-provided catalog data.
+Vite proxies `/api` to Spring during development. The React frontend keeps
+access JWTs in memory, guards protected routes using refresh cookies, loads the
+retained model metadata, rejects uncertain predictions, and renders
+API-provided catalog data. The compatibility static UI still stores JWTs in
+localStorage.

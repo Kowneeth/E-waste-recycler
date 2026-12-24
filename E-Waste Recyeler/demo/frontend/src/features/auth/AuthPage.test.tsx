@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthPage } from './AuthPage'
 import { login } from '../../services/api'
+import { getAccessToken, setAccessToken } from '../../services/authStore'
 
 vi.mock('../../services/api', () => ({
   TOKEN_KEY: 'userToken',
@@ -13,7 +14,7 @@ vi.mock('../../services/api', () => ({
 
 describe('AuthPage', () => {
   beforeEach(() => {
-    localStorage.clear()
+    vi.mocked(login).mockReset()
   })
 
   afterEach(() => {
@@ -36,10 +37,13 @@ describe('AuthPage', () => {
 
   it('stores a returned JWT after login', async () => {
     const user = userEvent.setup()
-    vi.mocked(login).mockResolvedValue({
-      token: 'test-token',
-      tokenType: 'Bearer',
-      expiresAt: '2026-12-25T00:00:00Z',
+    vi.mocked(login).mockImplementation(async () => {
+      setAccessToken('test-token')
+      return {
+        token: 'test-token',
+        tokenType: 'Bearer',
+        expiresAt: '2026-12-25T00:00:00Z',
+      }
     })
     render(
       <MemoryRouter>
@@ -52,6 +56,6 @@ describe('AuthPage', () => {
     await user.click(screen.getByRole('button', { name: 'Login' }))
 
     await waitFor(() =>
-      expect(localStorage.getItem('userToken')).toBe('test-token'))
+      expect(getAccessToken()).toBe('test-token'))
   })
 })

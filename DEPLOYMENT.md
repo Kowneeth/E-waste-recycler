@@ -12,6 +12,25 @@ The Dockerfile:
 - Exposes port `8080`.
 - Checks `/actuator/health`.
 
+The local Compose deployment at `E-Waste Recyeler/demo/compose.yaml` adds
+PostgreSQL, the Spring API, and a React frontend served by an unprivileged
+Nginx container. The frontend is exposed only on loopback at port 8081 and
+proxies API, model, and legacy static routes to Spring.
+
+Set `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` before starting it:
+
+```powershell
+Set-Location ".\E-Waste Recyeler\demo"
+docker compose up --build --wait
+```
+
+Compose sets `COOKIE_SECURE=false` by default for local HTTP. Configure TLS at
+an external proxy and set `COOKIE_SECURE=true` before external use. The proxy
+must replace `X-Real-IP` with the actual client address; do not enable
+`RATE_LIMIT_CLIENT_IP_HEADER` unless the configured proxy is trusted.
+PostgreSQL data persists in the `postgres-data` volume. Removing that volume
+deletes application data.
+
 ## Required environment variables
 
 - `DB_URL`
@@ -42,14 +61,21 @@ On 2026-12-24:
 - Flyway created `users` and `scans`.
 - Registration, login, and protected history were verified.
 
-## Remaining deployment work
+## CI and remaining deployment work
 
-- Add Docker Compose for application and PostgreSQL.
-- Add CI/CD workflows.
-- Add structured logging and correlation IDs.
-- Add backup and restore automation.
-- Add fresh deployment and rollback automation.
-- Add production monitoring and alerting.
+- Application logs are JSON and carry a validated `X-Request-ID`; the Prometheus
+  endpoint is exposed but remains behind Spring Security.
+- `.github/workflows/ci.yml` runs backend tests, frontend build/unit/E2E tests,
+  builds the Compose services, waits for health, and checks a React route and
+  the proxied API health endpoint.
+- Execute that workflow in GitHub and resolve any environment-specific
+  failures before calling Compose deployment verified.
+- The local Docker daemon did not respond during this work, so images and the
+  Compose startup were not verified locally.
+- PostgreSQL V5 was applied successfully to an isolated local PostgreSQL 16.16
+  database. MySQL V3 still needs database-backed migration validation.
+- Provider-side credential rotation, production database cutover, external
+  TLS, alerting, and production backup scheduling remain operator tasks.
 
 ## PostgreSQL verification
 

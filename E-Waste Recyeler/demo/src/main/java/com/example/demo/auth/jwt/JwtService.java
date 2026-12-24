@@ -3,6 +3,7 @@ package com.example.demo.auth.jwt;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -40,18 +41,28 @@ public class JwtService {
     public JwtToken generateToken(String email, String role) {
         Instant now = Instant.now();
         Instant expiresAt = now.plusSeconds(expirationSeconds);
+        String jti = UUID.randomUUID().toString();
         String token = Jwts.builder()
                 .subject(email)
                 .claim("role", role)
+                .id(jti)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiresAt))
                 .signWith(secretKey)
                 .compact();
-        return new JwtToken(token, expiresAt);
+        return new JwtToken(token, jti, expiresAt);
     }
 
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public String extractJti(String token) {
+        return parseClaims(token).getId();
+    }
+
+    public Instant extractExpiration(String token) {
+        return parseClaims(token).getExpiration().toInstant();
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {

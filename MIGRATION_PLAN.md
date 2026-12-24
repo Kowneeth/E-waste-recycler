@@ -1010,3 +1010,60 @@ The synthetic smoke test is not a model accuracy result.
 - Export and validate real MySQL/TiDB records.
 - Integrate the React build into Spring deployment or a separate CDN.
 - Begin Phase 7 only after advanced-feature evidence is available.
+
+## 12. Phase 7-8 Actual Report (in progress)
+
+### Implemented in this checkpoint
+
+- Added refresh-token persistence using hashes, token rotation with a
+  pessimistic database lock, and access-token revocation.
+- Added atomic failed-login counting and account lockout, bounded per-process
+  login/registration rate limiting, and hourly cleanup of expired token
+  records.
+- Updated the React client to keep access tokens in memory and use the
+  HttpOnly refresh cookie.
+- Added a PostgreSQL-backed Compose definition with a same-origin React/Nginx
+  frontend and a GitHub Actions workflow for backend, frontend, E2E, migration,
+  and deployment health checks.
+- Added JSON logging, validated request correlation IDs, and protected
+  Prometheus metrics.
+- Fixed the MySQL V3 migration syntax and made the cookie expiry follow the
+  configured refresh-token lifetime.
+- Updated the scanner E2E fixture for the in-memory auth store.
+
+### Verification
+
+- Backend regression tests cover concurrent refresh rotation and failed-login
+  counting, bounded rate-limit storage, expired-token cleanup, and post-logout
+  refresh rejection.
+- Frontend production build, unit tests, and default Playwright E2E tests pass.
+- `docker compose config --quiet` passes using disposable non-secret values.
+- PostgreSQL V1-V5 Flyway migrations applied successfully to an isolated
+  PostgreSQL 16.16 instance and the Spring health endpoint returned `UP`.
+- Registration and the five-failure account lockout were verified against
+  that isolated PostgreSQL instance.
+- A local Compose image build could not be verified because the local Docker
+  daemon did not respond.
+- The GitHub Actions workflow has been added but has not yet run remotely.
+
+### Remaining defects and blockers
+
+- Run the CI workflow to validate the images and Compose health flow in a
+  functioning Docker environment.
+- Validate the MySQL V3 migration against a disposable MySQL instance.
+- Production remains blocked on provider credential rotation, production
+  database export/cutover approval, external TLS/proxy configuration, and
+  authorized AI dataset and catalog safety review.
+- The rate limiter is per-process and must be replaced or supplemented by
+  shared/gateway controls for multi-instance public deployments.
+- No real AI accuracy, calibrated confidence, environmental impact, or safety
+  claim is made.
+
+### Rollback and prerequisites
+
+- Revert the Phase 7-8 checkpoint to restore the Phase 5-6 behavior; do not
+  revert the incremental schema migrations after they have been applied.
+- Keep the legacy static UI and MySQL configuration available until the
+  production database cutover is approved.
+- Complete the CI and database migration checks before treating this phase as
+  verified or preparing production deployment.

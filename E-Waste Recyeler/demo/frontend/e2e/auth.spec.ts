@@ -22,8 +22,16 @@ test('registers and reaches the dashboard', async ({ page }) => {
 })
 
 test('loads the frozen model metadata on the scanner', async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('userToken', 'test-token'))
+  await page.route('**/api/auth/refresh', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        token: 'test-token',
+        tokenType: 'Bearer',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      }),
+    }))
   await page.goto('/scanner')
   await expect(page.getByText(/baseline-v1 · threshold 0.85/)).toBeVisible()
 })

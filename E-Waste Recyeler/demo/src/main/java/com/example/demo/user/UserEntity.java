@@ -33,6 +33,15 @@ public class UserEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @Column(name = "last_failed_login_at")
+    private Instant lastFailedLoginAt;
+
     protected UserEntity() {
     }
 
@@ -76,5 +85,31 @@ public class UserEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public int getFailedLoginAttempts() {
+        return failedLoginAttempts;
+    }
+
+    public Instant getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public boolean isLocked() {
+        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
+    }
+
+    public void recordFailedLogin(Instant now, int maxAttempts, long lockSeconds) {
+        failedLoginAttempts++;
+        lastFailedLoginAt = now;
+        if (failedLoginAttempts >= maxAttempts) {
+            lockedUntil = now.plusSeconds(lockSeconds);
+        }
+    }
+
+    public void resetFailedLogins() {
+        failedLoginAttempts = 0;
+        lockedUntil = null;
+        lastFailedLoginAt = null;
     }
 }
