@@ -3,6 +3,8 @@
   "datasetVersion": "replace-with-immutable-dataset-version",
   "source": "replace-with-source-and-license",
   "license": "replace-with-license",
+  "dataType": "real-world",
+  "accuracyEligible": false,
   "modelVersion": "baseline-v1",
   "labels": [
     "mobile",

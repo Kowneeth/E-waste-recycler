@@ -47,6 +47,14 @@ jobs:
         working-directory: E-Waste Recyeler/demo/frontend
         run: npm run e2e
 
+      - name: Verify AI baseline and run synthetic smoke tests
+        working-directory: E-Waste Recyeler/demo/ai
+        run: |
+          npm ci
+          npm run verify-model
+          npm run test:synthetic
+          npm run smoke:synthetic
+
       - name: Create ephemeral Compose credentials
         run: |
           DB_PASSWORD="$(openssl rand -hex 32)"

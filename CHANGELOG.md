@@ -35,6 +35,8 @@
 
 - Added frozen `baseline-v1` model registry and SHA-256 verification.
 - Added reproducible TensorFlow.js evaluation tooling and dataset template.
+- Added deterministic synthetic image scenarios for pipeline smoke tests only;
+  synthetic scenarios are rejected by the accuracy evaluator.
 - Added browser model-version and label verification.
 - Added unknown/uncertain rejection below the legacy-provisional threshold.
 - Added validated JSON waste catalog with explicit label aliases.

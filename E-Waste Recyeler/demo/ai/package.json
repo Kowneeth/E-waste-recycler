@@ -5,7 +5,10 @@
   "scripts": {
     "evaluate": "node evaluation/evaluate.js",
     "calibrate": "node evaluation/calibrate.js",
-    "verify-model": "node evaluation/verify-model.js"
+    "verify-model": "node evaluation/verify-model.js",
+    "generate:synthetic": "node simulator/generate-scenarios.js",
+    "test:synthetic": "node --test simulator/generate-scenarios.test.js",
+    "smoke:synthetic": "npm run generate:synthetic && node simulator/smoke-scenarios.js"
   },
   "dependencies": {
     "@tensorflow/tfjs": "4.22.0",
